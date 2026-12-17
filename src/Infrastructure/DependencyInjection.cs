@@ -1,0 +1,72 @@
+﻿using RestRunPlatform.Application.Common.Interfaces;
+using RestRunPlatform.Application.Common.Models;
+using RestRunPlatform.Infrastructure.Data;
+using RestRunPlatform.Infrastructure.Data.Interceptors;
+using RestRunPlatform.Infrastructure.Identity;
+using RestRunPlatform.Infrastructure.Services;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+
+namespace Microsoft.Extensions.DependencyInjection;
+
+public static class DependencyInjection
+{
+    public static void AddInfrastructureServices(this IHostApplicationBuilder builder)
+    {
+        var connectionString = builder.Configuration.GetConnectionString(Services.Database);
+        Guard.Against.Null(connectionString, message: $"Connection string '{Services.Database}' not found.");
+
+        builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
+
+        builder.Services.AddDbContext<ApplicationDbContext>((sp, options) =>
+        {
+            options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+            options.UseSqlServer(connectionString);
+            options.ConfigureWarnings(warnings => warnings.Ignore(RelationalEventId.PendingModelChangesWarning));
+        });
+
+        builder.EnrichSqlServerDbContext<ApplicationDbContext>();
+
+        builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
+
+        builder.Services.AddScoped<ApplicationDbContextInitialiser>();
+
+        builder.Services.AddAuthentication(options =>
+            {
+                options.DefaultScheme = IdentityConstants.ApplicationScheme;
+                options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+            })
+            .AddIdentityCookies();
+
+        builder.Services.AddAuthorizationBuilder();
+
+        builder.Services
+            .AddIdentityCore<ApplicationUser>()
+            .AddRoles<IdentityRole>()
+            .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddSignInManager()
+            .AddDefaultTokenProviders()
+            .AddApiEndpoints();
+
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddTransient<IIdentityService, IdentityService>();
+
+        builder.Services.Configure<LicenseSigningOptions>(
+            builder.Configuration.GetSection(LicenseSigningOptions.SectionName));
+        builder.Services.Configure<PlatformBillingOptions>(
+            builder.Configuration.GetSection(PlatformBillingOptions.SectionName));
+
+        builder.Services.AddHttpClient(PlatformPaymentGateway.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
+
+        builder.Services.AddSingleton<ILicenseSigningService, RsaLicenseSigningService>();
+        builder.Services.AddScoped<IPlatformPaymentGateway, PlatformPaymentGateway>();
+        builder.Services.AddScoped<ISubscriptionActivationService, SubscriptionActivationService>();
+    }
+}
