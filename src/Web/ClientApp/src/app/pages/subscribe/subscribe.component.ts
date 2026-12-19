@@ -162,7 +162,7 @@ export class SubscribeComponent implements OnInit {
   extraBranches = 0;
   selectedAddons: string[] = [];
   paymentProvider = 'Yoco';
-  primaryColor = '#c83232';
+  primaryColor = '#ea580c';
   accentColor = '#1f2937';
   notes = '';
   logoFile: File | null = null;

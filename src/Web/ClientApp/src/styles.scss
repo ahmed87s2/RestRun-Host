@@ -1,6 +1,6 @@
 @use "sass:map";
 @use "@picocss/pico/scss/index" as * with (
-  $theme-color: "violet",
+  $theme-color: "orange",
   $semantic-root-element: "app-root",
   $enable-semantic-container: true,
   $enable-classes: false
@@ -9,14 +9,166 @@
 // ── Base font size & typography ───────────────────────────────────────────────
 html {
   font-size: 95%;
+  scroll-behavior: smooth;
 }
 
 :root {
   --pico-font-family-sans-serif: "Inter", system-ui, sans-serif;
   --pico-font-family-headings: "Outfit", sans-serif;
   --pico-font-family-monospace: "JetBrains Mono", monospace;
-  --pico-border-radius: 0.375rem;
+  --pico-border-radius: 0.5rem;
   --pico-line-height: 1.5;
+
+  // RestRun Orange primary palette (Light)
+  --restrun-orange: #ea580c;
+  --restrun-orange-hover: #c2410c;
+  --restrun-orange-soft: rgba(234, 88, 12, 0.11);
+  --restrun-orange-border: rgba(234, 88, 12, 0.3);
+  --pico-primary: #ea580c;
+  --pico-primary-background: #ea580c;
+  --pico-primary-border: #ea580c;
+  --pico-primary-underline: rgba(234, 88, 12, 0.5);
+  --pico-primary-hover: #c2410c;
+  --pico-primary-hover-background: #c2410c;
+  --pico-primary-hover-border: #c2410c;
+  --pico-primary-focus: rgba(234, 88, 12, 0.22);
+  --pico-primary-inverse: #ffffff;
+}
+
+[data-theme="dark"] {
+  --restrun-orange: #f97316;
+  --restrun-orange-hover: #fb923c;
+  --restrun-orange-soft: rgba(249, 115, 22, 0.16);
+  --restrun-orange-border: rgba(249, 115, 22, 0.38);
+  --pico-primary: #f97316;
+  --pico-primary-background: #ea580c;
+  --pico-primary-border: #ea580c;
+  --pico-primary-hover: #fb923c;
+  --pico-primary-hover-background: #f97316;
+  --pico-primary-hover-border: #f97316;
+  --pico-primary-focus: rgba(249, 115, 22, 0.28);
+  --pico-primary-inverse: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --restrun-orange: #f97316;
+    --restrun-orange-hover: #fb923c;
+    --restrun-orange-soft: rgba(249, 115, 22, 0.16);
+    --restrun-orange-border: rgba(249, 115, 22, 0.38);
+    --pico-primary: #f97316;
+    --pico-primary-background: #ea580c;
+    --pico-primary-border: #ea580c;
+    --pico-primary-hover: #fb923c;
+    --pico-primary-hover-background: #f97316;
+    --pico-primary-hover-border: #f97316;
+    --pico-primary-focus: rgba(249, 115, 22, 0.28);
+    --pico-primary-inverse: #ffffff;
+  }
+}
+
+// ── Theme-aware RestRun Logo ──────────────────────────────────────────────────
+.brand-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  text-decoration: none;
+}
+
+.brand-logo-dark {
+  display: none;
+}
+
+.brand-logo-light {
+  display: inline-block;
+}
+
+[data-theme="dark"] {
+  .brand-logo-light { display: none; }
+  .brand-logo-dark { display: inline-block; }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    .brand-logo-light { display: none; }
+    .brand-logo-dark { display: inline-block; }
+  }
+}
+
+.nav-logo-img {
+  height: 46px;
+  width: auto;
+  object-fit: contain;
+}
+
+.auth-brand {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1rem;
+
+  img {
+    height: 76px;
+    width: auto;
+    object-fit: contain;
+  }
+}
+
+// ── Active nav & CTA ──────────────────────────────────────────────────────────
+app-nav-menu a.pico-active {
+  color: var(--restrun-orange);
+  font-weight: 600;
+}
+
+// ── Site Footer ───────────────────────────────────────────────────────────────
+.site-footer {
+  border-top: 1px solid var(--pico-muted-border-color);
+  margin-top: 4rem;
+  padding: 2.5rem 1rem;
+  background: var(--pico-card-background-color);
+}
+
+.site-footer-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.site-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+
+  img {
+    height: 52px;
+    width: auto;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--pico-muted-color);
+  }
+}
+
+.site-footer-links {
+  display: flex;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+
+  a {
+    text-decoration: none;
+    color: var(--pico-muted-color);
+    font-size: 0.92rem;
+    font-weight: 500;
+
+    &:hover {
+      color: var(--restrun-orange);
+    }
+  }
 }
 
 // ── Header ────────────────────────────────────────────────────────────────────

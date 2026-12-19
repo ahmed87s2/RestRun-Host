@@ -1,7 +1,12 @@
 <header>
   <nav>
     <ul>
-      <li><a class="nav-brand" [routerLink]="['/']">RestRun</a></li>
+      <li>
+        <a class="nav-brand brand-logo-wrap" [routerLink]="['/']" aria-label="RestRun Home">
+          <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="nav-logo-img brand-logo-light" />
+          <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="nav-logo-img brand-logo-dark" />
+        </a>
+      </li>
     </ul>
     <ul>
       <li><a [routerLink]="['/']" [routerLinkActive]="['pico-active']" [routerLinkActiveOptions]="{ exact: true }">Features</a></li>
