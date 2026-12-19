@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { PlatformApiService, PublicAddon, PublicPlan } from '../../platform-api.service';
@@ -715,15 +715,43 @@ export class PricingComponent implements OnInit {
   readonly recurringTotal = computed(() => this.planPrice() + this.addonsTotal() + this.branchesTotal());
   readonly dueToday = computed(() => this.recurringTotal() + this.setupTotal());
 
-  constructor(private api: PlatformApiService, private router: Router) {}
+  constructor(private api: PlatformApiService, private router: Router) {
+    effect(() => {
+      if (this.loading()) return;
+      try {
+        sessionStorage.setItem('restrun.pricingDraft', JSON.stringify({
+          plan: this.selectedPlanSlug(),
+          cycle: this.cycle(),
+          addons: this.billableAddons().map(a => a.featureKey),
+          extraBranches: this.extraBranches()
+        }));
+      } catch {
+        // ignore storage errors
+      }
+    });
+  }
 
   ngOnInit(): void {
+    let draft: { plan?: string; cycle?: 'Monthly' | 'Annual'; addons?: string[]; extraBranches?: number } | null = null;
+    try {
+      const raw = sessionStorage.getItem('restrun.pricingDraft');
+      if (raw) draft = JSON.parse(raw);
+    } catch {
+      draft = null;
+    }
+
     this.api.getCatalog().subscribe({
       next: catalog => {
         this.plans.set(catalog.plans);
         this.addons.set(catalog.addons);
-        const featured = catalog.plans.find(p => p.isFeatured) ?? catalog.plans[0];
+        const draftPlan = draft?.plan
+          ? catalog.plans.find(p => p.slug.toLowerCase() === draft!.plan!.toLowerCase())
+          : null;
+        const featured = draftPlan ?? catalog.plans.find(p => p.isFeatured) ?? catalog.plans[0];
         if (featured) this.selectedPlanSlug.set(featured.slug);
+        if (draft?.cycle === 'Monthly' || draft?.cycle === 'Annual') this.cycle.set(draft.cycle);
+        if (Array.isArray(draft?.addons)) this.selectedAddons.set(draft.addons);
+        if (typeof draft?.extraBranches === 'number') this.extraBranches.set(Math.max(0, draft.extraBranches));
         this.loading.set(false);
       },
       error: () => this.loading.set(false)
@@ -761,11 +789,23 @@ export class PricingComponent implements OnInit {
   }
 
   proceedToSubscribe(): void {
+    const addonKeys = this.billableAddons().map(a => a.featureKey);
+    try {
+      sessionStorage.setItem('restrun.pricingDraft', JSON.stringify({
+        plan: this.selectedPlanSlug(),
+        cycle: this.cycle(),
+        addons: addonKeys,
+        extraBranches: this.extraBranches()
+      }));
+    } catch {
+      // ignore storage errors in restricted environments
+    }
+
     this.router.navigate(['/subscribe'], {
       queryParams: {
         plan: this.selectedPlanSlug(),
         cycle: this.cycle(),
-        addons: this.billableAddons().map(a => a.featureKey).join(','),
+        addons: addonKeys.join(','),
         extraBranches: this.extraBranches()
       }
     });
