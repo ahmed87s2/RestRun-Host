@@ -1,30 +1,58 @@
-<header>
-  <nav>
-    <ul>
-      <li>
-        <a class="nav-brand brand-logo-wrap" [routerLink]="['/']" aria-label="RestRun Home">
-          <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="nav-logo-img brand-logo-light" />
-          <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="nav-logo-img brand-logo-dark" />
-        </a>
-      </li>
-    </ul>
-    <ul>
-      <li><a [routerLink]="['/']" [routerLinkActive]="['pico-active']" [routerLinkActiveOptions]="{ exact: true }">Features</a></li>
-      <li><a [routerLink]="['/pricing']" [routerLinkActive]="['pico-active']">Pricing</a></li>
-      <li><a [routerLink]="['/subscribe']" [routerLinkActive]="['pico-active']">Subscribe</a></li>
-      @if (isAuthenticated$ | async) {
-        <li><a [routerLink]="['/admin/subscriptions']" [routerLinkActive]="['pico-active']">Admin</a></li>
-      }
-    </ul>
-    <ul>
-      @if (isAuthenticated$ | async) {
-        <li><a href="#" (click)="logout($event)">Log out</a></li>
-      } @else {
-        <li><a [routerLink]="['/login']" [routerLinkActive]="['pico-active']">Log in</a></li>
-        <li><a [routerLink]="['/register']" [routerLinkActive]="['pico-active']">Register</a></li>
-      }
-      <li aria-hidden="true" class="nav-separator"></li>
-      <li><app-theme-toggle /></li>
-    </ul>
+<header class="rr-header">
+  <div class="rr-header-accent" aria-hidden="true"></div>
+  <nav class="rr-nav" aria-label="Main navigation">
+    <!-- Brand -->
+    <div class="rr-nav-left">
+      <a class="nav-brand brand-logo-wrap" [routerLink]="['/']" (click)="closeMobile()" aria-label="RestRun Home">
+        <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="nav-logo-img brand-logo-light" />
+        <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="nav-logo-img brand-logo-dark" />
+        <span class="rr-brand-pill">Cloud POS</span>
+      </a>
+    </div>
+
+    <!-- Center Pill Rail -->
+    <div class="rr-nav-center" [class.open]="mobileOpen">
+      <div class="rr-pill-rail">
+        <a [routerLink]="['/']" [routerLinkActive]="['rr-active']" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Features</a>
+        <a [routerLink]="['/pricing']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Pricing</a>
+        <a [routerLink]="['/subscribe']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscribe</a>
+        @if (isAuthenticated$ | async) {
+          <a [routerLink]="['/admin/subscriptions']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Admin</a>
+        }
+      </div>
+
+      <!-- Mobile-only auth links -->
+      <div class="rr-mobile-actions">
+        @if (isAuthenticated$ | async) {
+          <a href="#" class="rr-link-subtle" (click)="logout($event)">Log out</a>
+        } @else {
+          <a [routerLink]="['/login']" class="rr-link-subtle" (click)="closeMobile()">Log in</a>
+          <a [routerLink]="['/subscribe']" class="rr-cta-pill" (click)="closeMobile()">Get Started →</a>
+        }
+      </div>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="rr-nav-right">
+      <div class="rr-desktop-actions">
+        @if (isAuthenticated$ | async) {
+          <a href="#" class="rr-link-subtle" (click)="logout($event)">Log out</a>
+        } @else {
+          <a [routerLink]="['/login']" [routerLinkActive]="['rr-active-text']" class="rr-link-subtle">Log in</a>
+          <a [routerLink]="['/subscribe']" class="rr-cta-pill">Get Started →</a>
+        }
+      </div>
+      <span aria-hidden="true" class="nav-separator"></span>
+      <app-theme-toggle />
+      <button
+        type="button"
+        class="rr-menu-toggle surface-btn"
+        [attr.aria-expanded]="mobileOpen"
+        aria-label="Toggle navigation menu"
+        (click)="toggleMobile()"
+      >
+        {{ mobileOpen ? '✕' : '☰' }}
+      </button>
+    </div>
   </nav>
 </header>

@@ -2,21 +2,64 @@
 <main>
   <router-outlet></router-outlet>
 </main>
-<footer class="site-footer">
-  <div class="site-footer-inner">
-    <div class="site-footer-brand">
-      <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="brand-logo-light" />
-      <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="brand-logo-dark" />
-      <div>
-        <strong>RestRun Restaurant Platform</strong>
-        <p>Modular POS, Kitchen Display, Digital Menu Boards, Inventory &amp; Accounting.</p>
+<footer class="rr-footer">
+  <div class="rr-footer-glow" aria-hidden="true"></div>
+  <div class="rr-footer-inner">
+    <div class="rr-footer-grid">
+      <!-- Brand Column -->
+      <div class="rr-footer-brand">
+        <a routerLink="/" class="brand-logo-wrap" aria-label="RestRun Home">
+          <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="rr-footer-logo brand-logo-light" />
+          <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="rr-footer-logo brand-logo-dark" />
+        </a>
+        <p class="rr-footer-desc">
+          The modular cloud platform for modern restaurants — unifying POS, Kitchen Display, QR Ordering, Digital Menu Boards, Inventory, and Double-Entry Accounting.
+        </p>
+        <div class="rr-trust-pills">
+          <span>Yoco &amp; PayFast (ZAR)</span>
+          <span>Signed Cloud Licenses</span>
+          <span>White-Label Ready</span>
+        </div>
+      </div>
+
+      <!-- Platform Links -->
+      <div class="rr-footer-col">
+        <h4>Platform</h4>
+        <ul>
+          <li><a routerLink="/">Product Showcase</a></li>
+          <li><a routerLink="/pricing">Pricing Calculator</a></li>
+          <li><a routerLink="/subscribe">Start Subscription</a></li>
+          <li><a routerLink="/login">Admin Portal</a></li>
+        </ul>
+      </div>
+
+      <!-- Modules -->
+      <div class="rr-footer-col">
+        <h4>Modular Suite</h4>
+        <ul>
+          <li><a routerLink="/" fragment="showcase">POS &amp; Floor Management</a></li>
+          <li><a routerLink="/pricing">Kitchen Display (KDS)</a></li>
+          <li><a routerLink="/pricing">QR &amp; TV Menu Boards</a></li>
+          <li><a routerLink="/pricing">Inventory &amp; Accounting</a></li>
+          <li><a routerLink="/pricing">Uber Eats &amp; Mobile Apps</a></li>
+        </ul>
+      </div>
+
+      <!-- Launch CTA Card -->
+      <div class="rr-footer-cta">
+        <span class="rr-footer-badge">Start Lean · Scale Anytime</span>
+        <h4>Ready to launch your restaurant?</h4>
+        <p>Start from R399/mo and unlock add-ons instantly without redeploying.</p>
+        <a routerLink="/pricing" class="rr-cta-pill">Build Your Plan →</a>
       </div>
     </div>
-    <nav class="site-footer-links" aria-label="Footer navigation">
-      <a routerLink="/">Features</a>
-      <a routerLink="/pricing">Pricing</a>
-      <a routerLink="/subscribe">Subscribe</a>
-      <a routerLink="/login">Admin Login</a>
-    </nav>
+
+    <div class="rr-footer-bottom">
+      <div class="rr-status-pill">
+        <span class="rr-status-dot" aria-hidden="true"></span>
+        All License &amp; Billing Services Operational
+      </div>
+      <p class="rr-copyright">© 2026 RestRun Restaurant Platform. Built for high-volume hospitality.</p>
+    </div>
   </div>
 </footer>

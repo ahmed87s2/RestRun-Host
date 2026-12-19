@@ -11,11 +11,21 @@ import { AuthService } from '../../api-authorization/auth.service';
 })
 export class NavMenuComponent {
   isAuthenticated$ = this.authService.isAuthenticated$;
+  mobileOpen = false;
 
   constructor(private authService: AuthService, private router: Router) {}
 
+  toggleMobile(): void {
+    this.mobileOpen = !this.mobileOpen;
+  }
+
+  closeMobile(): void {
+    this.mobileOpen = false;
+  }
+
   logout(event: Event): void {
     event.preventDefault();
+    this.mobileOpen = false;
     this.authService.logout().subscribe({
       next: () => this.router.navigate(['/login'])
     });
