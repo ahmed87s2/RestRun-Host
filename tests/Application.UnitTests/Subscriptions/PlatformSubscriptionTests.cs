@@ -87,15 +87,36 @@ public class PlatformSubscriptionTests
         };
 
         var token = signer.SignPayload(payload);
-        signer.GetPublicKeyPem().ShouldContain("BEGIN PUBLIC KEY");
+        var publicKeyPem = signer.GetPublicKeyPem();
+        publicKeyPem.ShouldContain("BEGIN PUBLIC KEY");
 
         signer.VerifyToken(token, out var decoded).ShouldBeTrue();
         decoded.ShouldNotBeNull();
         decoded.TenantKey.ShouldBe("the-sear-house");
         decoded.Features.ShouldContain(SubscriptionFeatures.IntegrationUberEats);
 
-        // Tamper with payload segment
+        // Verify exact RestRun POS contract: RSA-SHA256 over ASCII bytes of base64url payload segment
         var parts = token.Split('.');
+        parts.Length.ShouldBe(2);
+        using (var verifier = System.Security.Cryptography.RSA.Create())
+        {
+            verifier.ImportFromPem(publicKeyPem);
+            var sigPadded = parts[1].Replace('-', '+').Replace('_', '/');
+            sigPadded = (sigPadded.Length % 4) switch
+            {
+                2 => sigPadded + "==",
+                3 => sigPadded + "=",
+                _ => sigPadded
+            };
+            var sigBytes = Convert.FromBase64String(sigPadded);
+            verifier.VerifyData(
+                System.Text.Encoding.ASCII.GetBytes(parts[0]),
+                sigBytes,
+                System.Security.Cryptography.HashAlgorithmName.SHA256,
+                System.Security.Cryptography.RSASignaturePadding.Pkcs1).ShouldBeTrue();
+        }
+
+        // Tamper with payload segment
         var tampered = $"{parts[0]}A.{parts[1]}";
         signer.VerifyToken(tampered, out _).ShouldBeFalse();
     }

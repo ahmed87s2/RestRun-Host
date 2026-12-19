@@ -10,7 +10,8 @@ namespace RestRunPlatform.Infrastructure.Services;
 
 /// <summary>
 /// Signs and verifies license tokens using RSA-SHA256 in the exact
-/// <c>base64url(payload).base64url(signature)</c> format verified by RestRun POS.
+/// <c>base64url(payload).base64url(signature)</c> format verified by RestRun POS
+/// (signing the ASCII bytes of the base64url payload segment).
 /// </summary>
 public sealed class RsaLicenseSigningService : ILicenseSigningService, IDisposable
 {
@@ -34,11 +35,11 @@ public sealed class RsaLicenseSigningService : ILicenseSigningService, IDisposab
         {
             _rsa.ImportFromPem(configuredPem);
         }
-        else
+        else if (!TryLoadOrCreatePersistedKey(_rsa, logger))
         {
             _rsa.KeySize = 2048;
             logger.LogWarning(
-                "LicenseSigning:PrivateKeyPem is not configured. Using an ephemeral RSA-2048 keypair for development.");
+                "LicenseSigning:PrivateKeyPem is not configured and persistent key storage was unavailable. Using an ephemeral RSA-2048 keypair.");
         }
 
         _publicKeyPem = _rsa.ExportSubjectPublicKeyInfoPem();
@@ -48,10 +49,11 @@ public sealed class RsaLicenseSigningService : ILicenseSigningService, IDisposab
 
     public string SignPayload(SignedLicensePayload payload)
     {
-        var json = JsonSerializer.Serialize(payload, JsonOptions);
-        var payloadBytes = Encoding.UTF8.GetBytes(json);
-        var signature = _rsa.SignData(payloadBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return $"{Base64UrlEncode(payloadBytes)}.{Base64UrlEncode(signature)}";
+        var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(payload, JsonOptions);
+        var encodedPayload = Base64UrlEncode(jsonBytes);
+        var dataToSign = Encoding.ASCII.GetBytes(encodedPayload);
+        var signature = _rsa.SignData(dataToSign, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return $"{encodedPayload}.{Base64UrlEncode(signature)}";
     }
 
     public bool VerifyToken(string token, out SignedLicensePayload? payload)
@@ -72,7 +74,8 @@ public sealed class RsaLicenseSigningService : ILicenseSigningService, IDisposab
         {
             var payloadBytes = Base64UrlDecode(parts[0]);
             var signatureBytes = Base64UrlDecode(parts[1]);
-            if (!_rsa.VerifyData(payloadBytes, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
+            var dataToVerify = Encoding.ASCII.GetBytes(parts[0]);
+            if (!_rsa.VerifyData(dataToVerify, signatureBytes, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1))
             {
                 return false;
             }
@@ -87,6 +90,39 @@ public sealed class RsaLicenseSigningService : ILicenseSigningService, IDisposab
     }
 
     public void Dispose() => _rsa.Dispose();
+
+    private static bool TryLoadOrCreatePersistedKey(RSA rsa, ILogger logger)
+    {
+        try
+        {
+            var keyDir = Path.Combine(AppContext.BaseDirectory, "App_Data");
+            var keyPath = Path.Combine(keyDir, "license-signing-key.pem");
+
+            if (File.Exists(keyPath))
+            {
+                var existingPem = File.ReadAllText(keyPath);
+                if (!string.IsNullOrWhiteSpace(existingPem))
+                {
+                    rsa.ImportFromPem(existingPem);
+                    return true;
+                }
+            }
+
+            Directory.CreateDirectory(keyDir);
+            rsa.KeySize = 2048;
+            var generatedPem = rsa.ExportPkcs8PrivateKeyPem();
+            File.WriteAllText(keyPath, generatedPem);
+            logger.LogInformation(
+                "LicenseSigning:PrivateKeyPem was empty. Generated and persisted a stable RSA-2048 signing key at {KeyPath}.",
+                keyPath);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not load or persist fallback RSA signing key in App_Data.");
+            return false;
+        }
+    }
 
     private static string Base64UrlEncode(byte[] bytes) =>
         Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
