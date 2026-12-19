@@ -42,6 +42,30 @@ public class ApplicationDbContextInitialiser
     {
         try
         {
+            if (_context.Database.IsSqlServer() && await _context.Database.CanConnectAsync())
+            {
+                // Baseline databases previously created via EnsureCreatedAsync() before EF migrations existed
+                await _context.Database.ExecuteSqlRawAsync("""
+                    IF OBJECT_ID(N'[dbo].[AspNetRoles]', N'U') IS NOT NULL
+                    BEGIN
+                        IF OBJECT_ID(N'[dbo].[__EFMigrationsHistory]', N'U') IS NULL
+                        BEGIN
+                            CREATE TABLE [dbo].[__EFMigrationsHistory] (
+                                [MigrationId] nvarchar(150) NOT NULL,
+                                [ProductVersion] nvarchar(32) NOT NULL,
+                                CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+                            );
+                        END
+
+                        IF NOT EXISTS (SELECT 1 FROM [dbo].[__EFMigrationsHistory] WHERE [MigrationId] = N'20261219112711_InitialCreate')
+                        BEGIN
+                            INSERT INTO [dbo].[__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+                            VALUES (N'20261219112711_InitialCreate', N'10.0.15');
+                        END
+                    END
+                    """);
+            }
+
             await _context.Database.MigrateAsync();
         }
         catch (Exception ex)
