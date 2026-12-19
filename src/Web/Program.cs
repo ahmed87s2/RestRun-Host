@@ -1,3 +1,4 @@
+using System.Reflection;
 using RestRunPlatform.Infrastructure.Data;
 using Scalar.AspNetCore;
 
@@ -13,12 +14,19 @@ builder.AddWebServices();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+// Apply pending EF Core migrations and seed initial plans/add-ons on startup
+// (skip only during build-time OpenAPI generation or EF design-time tooling)
+var entryAssemblyName = Assembly.GetEntryAssembly()?.GetName().Name;
+var isDesignTimeTool = string.Equals(entryAssemblyName, "GetDocument.Insider", StringComparison.OrdinalIgnoreCase)
+    || string.Equals(entryAssemblyName, "ef", StringComparison.OrdinalIgnoreCase);
+
+if (!isDesignTimeTool)
 {
     await app.InitialiseDatabaseAsync();
 }
-else
+
+// Configure the HTTP request pipeline.
+if (!app.Environment.IsDevelopment())
 {
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();

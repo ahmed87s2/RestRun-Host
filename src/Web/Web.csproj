@@ -3,6 +3,7 @@
   <PropertyGroup>
     <RootNamespace>RestRunPlatform.Web</RootNamespace>
     <AssemblyName>RestRunPlatform.Web</AssemblyName>
+    <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
     <SpaRoot>ClientApp\</SpaRoot>
     <OpenApiDocumentsDirectory>./wwwroot/openapi/</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name v1</OpenApiGenerateDocumentsOptions>
