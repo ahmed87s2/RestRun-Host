@@ -19,8 +19,14 @@ interface PricingDraft {
     <div class="sub-wrap">
       <header class="sub-header">
         <span class="eyebrow">Fast Self-Serve Onboarding</span>
-        <h1>Launch Your Restaurant on RestRun</h1>
-        <p class="muted">Complete 3 quick steps — your pricing calculator selections are already loaded below.</p>
+        <h1>Launch Your Business on RestRun</h1>
+        <p class="muted">
+          @if (hasPreselectedPlan()) {
+            Complete 3 quick steps — your selected plan and add-ons are ready to confirm.
+          } @else {
+            Complete 3 quick steps to configure your business, branding, plan, and payment.
+          }
+        </p>
       </header>
 
       @if (confirmedTenant()) {
@@ -54,7 +60,7 @@ interface PricingDraft {
         <nav class="stepper-bar" aria-label="Onboarding steps">
           <button type="button" class="step-pill surface-btn" [class.active]="step() === 1" [class.done]="step() > 1" (click)="goToStep(1)">
             <span class="num">{{ step() > 1 ? '✓' : '1' }}</span>
-            <span>Restaurant Details</span>
+            <span>Business Details</span>
           </button>
           <button type="button" class="step-pill surface-btn" [class.active]="step() === 2" [class.done]="step() > 2" (click)="goToStep(2)">
             <span class="num">{{ step() > 2 ? '✓' : '2' }}</span>
@@ -73,16 +79,16 @@ interface PricingDraft {
             @if (step() === 1) {
               <article class="wizard-card">
                 <div class="card-head">
-                  <h2>1. Tell Us About Your Restaurant</h2>
+                  <h2>1. Tell Us About Your Business</h2>
                   <p class="muted">We use these details to provision your tenant, domain, and license notifications.</p>
                 </div>
 
                 <div class="field-grid two">
-                  <label>Restaurant Name *
-                    <input name="restaurantName" [ngModel]="restaurantName()" (ngModelChange)="restaurantName.set($event)" required placeholder="e.g. The Sear House" />
+                  <label>Business Name *
+                    <input name="restaurantName" [ngModel]="restaurantName()" (ngModelChange)="restaurantName.set($event)" required placeholder="e.g. Pando Studio, Bean &amp; Co., The Sear House" />
                   </label>
                   <label>Preferred Domain
-                    <input name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" placeholder="e.g. thesearhouse.com" />
+                    <input name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" placeholder="e.g. yourbusiness.com" />
                     <small class="hint">Preview: <code>https://{{ domainPreview() }}</code></small>
                   </label>
                 </div>
@@ -92,7 +98,7 @@ interface PricingDraft {
                     <input name="ownerName" [ngModel]="ownerName()" (ngModelChange)="ownerName.set($event)" required placeholder="Full name" />
                   </label>
                   <label>Owner Email *
-                    <input name="ownerEmail" type="email" [ngModel]="ownerEmail()" (ngModelChange)="ownerEmail.set($event)" required placeholder="owner@restaurant.com" />
+                    <input name="ownerEmail" type="email" [ngModel]="ownerEmail()" (ngModelChange)="ownerEmail.set($event)" required placeholder="owner@yourbusiness.com" />
                   </label>
                 </div>
 
@@ -165,7 +171,7 @@ interface PricingDraft {
                       <small class="muted">Click to replace logo</small>
                     } @else {
                       <div class="upload-icon">Logo</div>
-                      <strong>Upload Restaurant Logo</strong>
+                      <strong>Upload Business Logo</strong>
                       <small class="muted">PNG, JPG or WebP · Max 2 MB</small>
                     }
                   </label>
@@ -195,80 +201,153 @@ interface PricingDraft {
             @if (step() === 3) {
               <article class="wizard-card">
                 <div class="card-head">
-                  <h2>3. Confirm Your Plan, Add-ons &amp; Payment</h2>
-                  <p class="muted">Everything from the pricing calculator is pre-selected — adjust anything here before paying.</p>
-                </div>
-
-                <!-- CYCLE TOGGLE -->
-                <div class="cycle-row" role="tablist">
-                  <button type="button" role="tab" class="tab-btn" [class.active]="billingCycle() === 'Monthly'" (click)="billingCycle.set('Monthly')">
-                    Monthly Billing
-                  </button>
-                  <button type="button" role="tab" class="tab-btn" [class.active]="billingCycle() === 'Annual'" (click)="billingCycle.set('Annual')">
-                    Annual Billing (2 Months Free)
-                  </button>
-                </div>
-
-                <!-- PLAN CARDS -->
-                <div class="mini-plans">
-                  @for (p of catalog()?.plans ?? []; track p.slug) {
-                    <button
-                      type="button"
-                      class="mini-plan surface-btn"
-                      [class.active]="planSlug() === p.slug"
-                      (click)="planSlug.set(p.slug)"
-                    >
-                      <div class="mini-plan-top">
-                        <strong>{{ p.name }}</strong>
-                        @if (planSlug() === p.slug) { <span class="check-tag">✓</span> }
-                      </div>
-                      <div class="mini-plan-price">
-                        {{ p.currency }} {{ (billingCycle() === 'Annual' ? p.annualPrice : p.monthlyPrice) | number:'1.0-0' }}/{{ billingCycle() === 'Annual' ? 'yr' : 'mo' }}
-                      </div>
-                      <small>{{ p.defaultMaxBranches }} branch(es) · {{ p.includedFeatures.length }} modules</small>
-                    </button>
+                  @if (!editingPlan()) {
+                    <h2>3. Confirm Your Plan &amp; Complete Payment</h2>
+                    <p class="muted">Your plan and add-ons are already selected — confirm below or click Edit to adjust.</p>
+                  } @else {
+                    <h2>3. Choose Your Plan, Add-ons &amp; Payment</h2>
+                    <p class="muted">Select your base plan, billing cycle, branches, and optional add-ons below.</p>
                   }
                 </div>
 
-                <!-- EXTRA BRANCHES -->
-                <div class="inline-branch-bar">
-                  <div>
-                    <strong>Additional Branches</strong>
-                    <small class="muted">Total branches: {{ totalBranches() }}</small>
-                  </div>
-                  <div class="stepper">
-                    <button type="button" class="surface-btn step-btn" (click)="changeBranches(-1)" [disabled]="extraBranches() === 0">−</button>
-                    <strong>{{ extraBranches() }}</strong>
-                    <button type="button" class="surface-btn step-btn" (click)="changeBranches(1)">+</button>
-                  </div>
-                </div>
+                @if (!editingPlan()) {
+                  <!-- CONFIRM-ONLY PLAN SUMMARY -->
+                  <div class="confirm-plan-box">
+                    <div class="confirm-plan-top">
+                      <div>
+                        <span class="confirm-badge">{{ billingCycle() }} Billing</span>
+                        <h3>{{ selectedPlan()?.name ?? planSlug() }} Plan</h3>
+                        <small class="muted">
+                          {{ totalBranches() }} branch(es) total
+                          @if (extraBranches() > 0) {
+                            ({{ selectedPlan()?.defaultMaxBranches ?? 1 }} included + {{ extraBranches() }} extra)
+                          }
+                        </small>
+                      </div>
+                      <button type="button" class="surface-btn edit-inline-btn" (click)="editingPlan.set(true)">
+                        Edit Plan
+                      </button>
+                    </div>
 
-                <!-- ADD-ONS GRID -->
-                <div class="sub-addons-head">
-                  <strong>Modular Add-ons</strong>
-                  <small class="muted">{{ billableAddons().length }} selected</small>
-                </div>
-                <div class="addon-toggle-grid">
-                  @for (a of catalog()?.addons ?? []; track a.featureKey) {
-                    <button
-                      type="button"
-                      class="addon-pill surface-btn"
-                      [class.active]="!isIncludedInPlan(a.featureKey) && selectedAddons().includes(a.featureKey)"
-                      [class.included]="isIncludedInPlan(a.featureKey)"
-                      [disabled]="isIncludedInPlan(a.featureKey)"
-                      (click)="toggleAddon(a.featureKey)"
-                    >
-                      <span class="pill-name">{{ a.name }}</span>
-                      @if (isIncludedInPlan(a.featureKey)) {
-                        <span class="pill-price inc">Included</span>
-                      } @else {
-                        <span class="pill-price">
-                          +{{ a.currency }} {{ (billingCycle() === 'Annual' ? a.annualPrice : a.monthlyPrice) | number:'1.0-0' }}
-                        </span>
+                    <div class="confirm-plan-details">
+                      <div class="confirm-line">
+                        <span>Base Plan</span>
+                        <strong>{{ currency() }} {{ planPrice() | number:'1.2-2' }} / {{ billingCycle() === 'Annual' ? 'yr' : 'mo' }}</strong>
+                      </div>
+
+                      @if (extraBranches() > 0) {
+                        <div class="confirm-line">
+                          <span>Extra Branches ({{ extraBranches() }})</span>
+                          <strong>{{ currency() }} {{ branchesTotal() | number:'1.2-2' }}</strong>
+                        </div>
                       }
-                    </button>
+
+                      <div class="confirm-line">
+                        <span>Modular Add-ons</span>
+                        @if (billableAddons().length > 0) {
+                          <strong>{{ billableAddons().length }} selected ({{ currency() }} {{ addonsTotal() | number:'1.2-2' }})</strong>
+                        } @else {
+                          <span class="muted">None added ({{ selectedPlan()?.includedFeatures?.length ?? 0 }} core modules included)</span>
+                        }
+                      </div>
+
+                      @if (billableAddons().length > 0) {
+                        <div class="confirm-addon-chips">
+                          @for (a of billableAddons(); track a.featureKey) {
+                            <span class="confirm-chip">{{ a.name }}</span>
+                          }
+                        </div>
+                      }
+
+                      @if (setupTotal() > 0) {
+                        <div class="confirm-line">
+                          <span>One-time Mobile Setup</span>
+                          <strong>{{ currency() }} {{ setupTotal() | number:'1.2-2' }}</strong>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                } @else {
+                  @if (hasPreselectedPlan()) {
+                    <div class="editor-banner">
+                      <span>Editing your plan &amp; add-ons</span>
+                      <button type="button" class="surface-btn done-edit-btn" (click)="editingPlan.set(false)">
+                        Done Editing
+                      </button>
+                    </div>
                   }
-                </div>
+
+                  <!-- CYCLE TOGGLE -->
+                  <div class="cycle-row" role="tablist">
+                    <button type="button" role="tab" class="tab-btn" [class.active]="billingCycle() === 'Monthly'" (click)="billingCycle.set('Monthly')">
+                      Monthly Billing
+                    </button>
+                    <button type="button" role="tab" class="tab-btn" [class.active]="billingCycle() === 'Annual'" (click)="billingCycle.set('Annual')">
+                      Annual Billing (2 Months Free)
+                    </button>
+                  </div>
+
+                  <!-- PLAN CARDS -->
+                  <div class="mini-plans">
+                    @for (p of catalog()?.plans ?? []; track p.slug) {
+                      <button
+                        type="button"
+                        class="mini-plan surface-btn"
+                        [class.active]="planSlug() === p.slug"
+                        (click)="planSlug.set(p.slug)"
+                      >
+                        <div class="mini-plan-top">
+                          <strong>{{ p.name }}</strong>
+                          @if (planSlug() === p.slug) { <span class="check-tag">✓</span> }
+                        </div>
+                        <div class="mini-plan-price">
+                          {{ p.currency }} {{ (billingCycle() === 'Annual' ? p.annualPrice : p.monthlyPrice) | number:'1.0-0' }}/{{ billingCycle() === 'Annual' ? 'yr' : 'mo' }}
+                        </div>
+                        <small>{{ p.defaultMaxBranches }} branch(es) · {{ p.includedFeatures.length }} modules</small>
+                      </button>
+                    }
+                  </div>
+
+                  <!-- EXTRA BRANCHES -->
+                  <div class="inline-branch-bar">
+                    <div>
+                      <strong>Additional Branches</strong>
+                      <small class="muted">Total branches: {{ totalBranches() }}</small>
+                    </div>
+                    <div class="stepper">
+                      <button type="button" class="surface-btn step-btn" (click)="changeBranches(-1)" [disabled]="extraBranches() === 0">−</button>
+                      <strong>{{ extraBranches() }}</strong>
+                      <button type="button" class="surface-btn step-btn" (click)="changeBranches(1)">+</button>
+                    </div>
+                  </div>
+
+                  <!-- ADD-ONS GRID -->
+                  <div class="sub-addons-head">
+                    <strong>Modular Add-ons</strong>
+                    <small class="muted">{{ billableAddons().length }} selected</small>
+                  </div>
+                  <div class="addon-toggle-grid">
+                    @for (a of catalog()?.addons ?? []; track a.featureKey) {
+                      <button
+                        type="button"
+                        class="addon-pill surface-btn"
+                        [class.active]="!isIncludedInPlan(a.featureKey) && selectedAddons().includes(a.featureKey)"
+                        [class.included]="isIncludedInPlan(a.featureKey)"
+                        [disabled]="isIncludedInPlan(a.featureKey)"
+                        (click)="toggleAddon(a.featureKey)"
+                      >
+                        <span class="pill-name">{{ a.name }}</span>
+                        @if (isIncludedInPlan(a.featureKey)) {
+                          <span class="pill-price inc">Included</span>
+                        } @else {
+                          <span class="pill-price">
+                            +{{ a.currency }} {{ (billingCycle() === 'Annual' ? a.annualPrice : a.monthlyPrice) | number:'1.0-0' }}
+                          </span>
+                        }
+                      </button>
+                    }
+                  </div>
+                }
 
                 <!-- PAYMENT PROVIDER -->
                 <div class="sub-addons-head">
@@ -313,11 +392,11 @@ interface PricingDraft {
                     <img [src]="logoPreviewUrl()" alt="Your logo" class="mini-logo" />
                   } @else {
                     <div class="mini-logo-placeholder" [style.background]="primaryColor()">
-                      {{ (restaurantName() || 'R').charAt(0).toUpperCase() }}
+                      {{ (restaurantName() || 'B').charAt(0).toUpperCase() }}
                     </div>
                   }
                   <div>
-                    <strong>{{ restaurantName() || 'Your Restaurant' }}</strong>
+                    <strong>{{ restaurantName() || 'Your Business' }}</strong>
                     <small class="muted">{{ domainPreview() }}</small>
                   </div>
                 </div>
@@ -373,7 +452,7 @@ interface PricingDraft {
                 </div>
               </div>
 
-              <button type="button" class="surface-btn edit-sel-btn" (click)="goToStep(3)">
+              <button type="button" class="surface-btn edit-sel-btn" (click)="openPlanEditor()">
                 Modify Plan or Add-ons
               </button>
             </article>
@@ -488,6 +567,78 @@ interface PricingDraft {
     .cycle-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-bottom: 1.15rem; }
     .cycle-row button { margin: 0; padding: 0.55rem; font-size: 0.88rem; font-weight: 600; }
 
+    .confirm-plan-box {
+      border: 1px solid var(--restrun-border);
+      border-radius: 12px;
+      padding: 1.15rem 1.25rem;
+      background: var(--restrun-surface-subtle);
+      margin-bottom: 1.25rem;
+    }
+    .confirm-plan-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      padding-bottom: 0.9rem;
+      border-bottom: 1px solid var(--restrun-border);
+      margin-bottom: 0.85rem;
+    }
+    .confirm-plan-top h3 { margin: 0.2rem 0 0.15rem; font-size: 1.15rem; }
+    .confirm-badge {
+      display: inline-block;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--restrun-orange-soft);
+      color: var(--restrun-orange);
+      border: 1px solid var(--restrun-orange-border);
+    }
+    .edit-inline-btn, .done-edit-btn {
+      padding: 0.42rem 0.9rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin: 0;
+      white-space: nowrap;
+    }
+    .confirm-plan-details { display: flex; flex-direction: column; gap: 0.5rem; }
+    .confirm-line {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+    }
+    .confirm-addon-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      padding: 0.25rem 0 0.35rem;
+    }
+    .confirm-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 0.24rem 0.65rem;
+      border-radius: 999px;
+      background: var(--restrun-surface);
+      border: 1px solid var(--restrun-border);
+      color: var(--restrun-text);
+    }
+    .editor-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.65rem 0.95rem;
+      border-radius: 10px;
+      background: var(--restrun-orange-soft);
+      border: 1px solid var(--restrun-orange-border);
+      margin-bottom: 1rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--restrun-orange);
+    }
+
     .mini-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin-bottom: 1.2rem; }
     @media (max-width: 700px) { .mini-plans { grid-template-columns: 1fr; } }
     .mini-plan { text-align: left; padding: 0.85rem; border-radius: 10px; margin: 0; display: flex; flex-direction: column; gap: 0.2rem; }
@@ -596,6 +747,8 @@ export class SubscribeComponent implements OnInit {
 
   readonly catalog = signal<PublicCatalog | null>(null);
   readonly step = signal<1 | 2 | 3>(1);
+  readonly hasPreselectedPlan = signal(false);
+  readonly editingPlan = signal(true);
   readonly submitting = signal(false);
   readonly stepError = signal<string | null>(null);
   readonly error = signal<string | null>(null);
@@ -666,7 +819,7 @@ export class SubscribeComponent implements OnInit {
     const d = this.domain().trim();
     if (d) return d.replace(/^https?:\/\//i, '');
     const slug = this.restaurantName().trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    return slug ? `${slug}.com` : 'your-restaurant.com';
+    return slug ? `${slug}.com` : 'your-business.com';
   });
 
   constructor(private api: PlatformApiService, private route: ActivatedRoute) {}
@@ -691,6 +844,10 @@ export class SubscribeComponent implements OnInit {
     const branchesParam = qp.has('extraBranches')
       ? Number(qp.get('extraBranches')) || 0
       : (Number(draft.extraBranches) || 0);
+
+    const hasPreselection = Boolean(qp.get('plan') || draft.plan);
+    this.hasPreselectedPlan.set(hasPreselection);
+    this.editingPlan.set(!hasPreselection);
 
     if (planParam) this.planSlug.set(planParam);
     if (cycleParam === 'Monthly' || cycleParam === 'Annual') this.billingCycle.set(cycleParam);
@@ -740,7 +897,7 @@ export class SubscribeComponent implements OnInit {
     this.stepError.set(null);
     if (this.step() === 1) {
       if (!this.restaurantName().trim() || !this.ownerName().trim() || !this.ownerEmail().trim()) {
-        this.stepError.set('Please enter your restaurant name, owner name, and email address to continue.');
+        this.stepError.set('Please enter your business name, owner name, and email address to continue.');
         return;
       }
       this.step.set(2);
@@ -753,10 +910,15 @@ export class SubscribeComponent implements OnInit {
     this.stepError.set(null);
     if (target > 1 && (!this.restaurantName().trim() || !this.ownerName().trim() || !this.ownerEmail().trim())) {
       this.step.set(1);
-      this.stepError.set('Please complete your restaurant name, owner name, and email first.');
+      this.stepError.set('Please complete your business name, owner name, and email first.');
       return;
     }
     this.step.set(target);
+  }
+
+  openPlanEditor(): void {
+    this.editingPlan.set(true);
+    this.goToStep(3);
   }
 
   onFileSelected(event: Event, kind: 'logo' | 'favicon'): void {
@@ -782,7 +944,7 @@ export class SubscribeComponent implements OnInit {
     this.error.set(null);
     if (!this.restaurantName().trim() || !this.ownerName().trim() || !this.ownerEmail().trim()) {
       this.step.set(1);
-      this.stepError.set('Please enter your restaurant name, owner name, and email address.');
+      this.stepError.set('Please enter your business name, owner name, and email address.');
       return;
     }
 

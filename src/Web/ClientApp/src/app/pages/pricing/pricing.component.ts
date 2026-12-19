@@ -18,7 +18,7 @@ const FEATURE_CATALOG: Record<string, FeatureMeta> = {
   'module.inventory': { label: 'Inventory & Purchasing', detail: 'Stock tracking, stock counts, suppliers & purchase orders' },
   'module.accounting': { label: 'Double-Entry Accounting', detail: 'Chart of accounts, journals, banks, trial balance & P&L' },
   'module.driver_deliveries': { label: 'In-House Driver Deliveries', detail: 'Assign own drivers and track delivery fulfillment' },
-  'payment.yoco': { label: 'Yoco Online Payments', detail: 'Accept card payments into your restaurant Yoco account' },
+  'payment.yoco': { label: 'Yoco Online Payments', detail: 'Accept card payments into your business Yoco account' },
   'payment.payfast': { label: 'PayFast + Saved Cards', detail: 'Instant EFT, cards & tokenized returning-customer checkout' },
   'integration.uber_eats': { label: 'Uber Eats Integration', detail: 'Auto menu/stock sync & live orders straight to POS/KDS' },
   'integration.uber_direct': { label: 'Uber Direct Couriers', detail: 'On-demand courier dispatch for direct online orders' },
@@ -29,11 +29,11 @@ const FEATURE_CATALOG: Record<string, FeatureMeta> = {
 const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {
   starter: {
     badge: 'Best Entry Point',
-    audience: 'Ideal for takeaways, cafés, and single-branch restaurants starting lean.'
+    audience: 'Ideal for takeaways, cafés, retail counters, and single-branch businesses starting lean.'
   },
   growth: {
     badge: 'Most Popular',
-    audience: 'Built for busy dine-in restaurants running live kitchens and QR ordering.'
+    audience: 'Built for busy venues and food businesses running live order screens and QR ordering.'
   },
   enterprise: {
     badge: 'Complete Suite',
@@ -49,10 +49,10 @@ const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {
     <div class="pricing-wrap">
       <!-- HEADER -->
       <header class="pricing-header">
-        <span class="eyebrow">Modular Restaurant Pricing · ZAR</span>
+        <span class="eyebrow">Modular Business &amp; POS Pricing · ZAR</span>
         <h1>Pick Your Base Plan, Then Add Only What You Need</h1>
         <p class="lead">
-          Start affordably and expand anytime without switching systems or redeploying your restaurant site.
+          Start affordably and expand anytime without switching systems or redeploying your business site.
         </p>
 
         <div class="cycle-switch" role="tablist" aria-label="Billing cycle">
@@ -177,7 +177,7 @@ const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {
           <div class="branch-banner">
             <div class="branch-copy">
               <span class="cat-chip">Scale Multi-Branch</span>
-              <h3>Additional Restaurant Branches</h3>
+              <h3>Additional Branches</h3>
               <p class="muted">
                 Your <strong>{{ selectedPlan()?.name }}</strong> plan includes {{ selectedPlan()?.defaultMaxBranches ?? 1 }} branch(es).
                 Add extra branches at <strong>{{ currency() }} {{ selectedPlan()?.extraBranchMonthlyPrice ?? 199 }}/mo</strong>
@@ -759,13 +759,13 @@ export class PricingComponent implements OnInit {
   }
 
   featureInfo(key: string): FeatureMeta {
-    return FEATURE_CATALOG[key.toLowerCase()] ?? { label: key, detail: 'Included restaurant capability' };
+    return FEATURE_CATALOG[key.toLowerCase()] ?? { label: key, detail: 'Included platform capability' };
   }
 
   planAudience(slug: string): { badge: string; audience: string } {
     return PLAN_AUDIENCE[slug.toLowerCase()] ?? {
       badge: 'RestRun Plan',
-      audience: 'Flexible restaurant plan with modular add-on support.'
+      audience: 'Flexible business plan with modular add-on support.'
     };
   }
 

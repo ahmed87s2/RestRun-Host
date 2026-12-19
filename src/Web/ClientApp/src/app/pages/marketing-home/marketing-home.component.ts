@@ -27,14 +27,15 @@ interface FeatureCategory {
     <!-- HERO -->
     <section class="hero-wrap">
       <div class="hero-inner">
-        <span class="eyebrow">All-in-One Restaurant Operating System · From R399/mo</span>
+        <span class="eyebrow">All-in-One Cloud POS &amp; Business Operating System · From R399/mo</span>
         <h1>
-          Run Your Entire Restaurant From One
+          Run Your Entire Business From One
           <span class="accent">Fast, Modular</span> Platform
         </h1>
         <p class="hero-lead">
-          Launch on your own domain with high-speed POS, live tables, menus, and day-closure reports —
-          then unlock Kitchen Display (KDS), Digital Menu Boards, Inventory, Double-Entry Accounting,
+          Built for restaurants, cafés, bakeries, takeaways, retail shops, and multi-branch brands.
+          Launch on your own domain with high-speed POS, orders, inventory, and day-closure reports —
+          then unlock Kitchen Display (KDS), Digital Menu Boards, Double-Entry Accounting,
           Uber Eats, Uber Direct, Yoco, PayFast, and branded Android &amp; iOS apps anytime with zero redeploys.
         </p>
 
@@ -73,7 +74,7 @@ interface FeatureCategory {
               <span class="dot red"></span>
               <span class="dot amber"></span>
               <span class="dot green"></span>
-              <span class="browser-url">https://your-restaurant.com/{{ heroShots[activeHeroIndex()].tag }}</span>
+              <span class="browser-url">https://your-business.com/{{ heroShots[activeHeroIndex()].tag }}</span>
               <span class="zoom-hint">Click to zoom</span>
             </div>
             <img
@@ -214,7 +215,7 @@ interface FeatureCategory {
       <div class="section-head">
         <span class="section-kicker">Designed for Speed</span>
         <h2>From Front-of-House to Back-Office Financials</h2>
-        <p>Eliminate disconnected spreadsheets and third-party tools with unified restaurant workflows.</p>
+        <p>Eliminate disconnected spreadsheets and third-party tools with unified counter, operations, and finance workflows.</p>
       </div>
 
       <div class="spotlight-grid">
@@ -237,7 +238,7 @@ interface FeatureCategory {
         </article>
 
         <article class="spotlight-card">
-          <img src="assets/images/screenshots/accounting.png" alt="Built-in Restaurant Accounting" loading="lazy" (click)="openLightboxByPath('assets/images/screenshots/accounting.png', 'Built-in Double-Entry Accounting', 'Automated sales journals, chart of accounts, bank accounts, trial balance, and P&L statements.')" />
+          <img src="assets/images/screenshots/accounting.png" alt="Built-in Business Accounting" loading="lazy" (click)="openLightboxByPath('assets/images/screenshots/accounting.png', 'Built-in Double-Entry Accounting', 'Automated sales journals, chart of accounts, bank accounts, trial balance, and P&L statements.')" />
           <div class="spotlight-body">
             <span class="tag">Accounting Suite</span>
             <h3>Automated Double-Entry Accounting</h3>
@@ -298,7 +299,7 @@ interface FeatureCategory {
               <h4>Yoco Hosted Checkout</h4>
             </div>
           </div>
-          <p>Accept fast card payments directly into your restaurant's own Yoco merchant account for QR and online orders.</p>
+          <p>Accept fast card payments directly into your business's own Yoco merchant account for QR and online orders.</p>
           <div class="int-foot">
             <a routerLink="/pricing">View Add-on Pricing →</a>
           </div>
@@ -389,7 +390,7 @@ interface FeatureCategory {
         <div class="step-card">
           <div class="step-num">2</div>
           <h4>Upload Brand &amp; Pay Online</h4>
-          <p>Submit your restaurant name, domain, logo, favicon, and brand colors, then pay securely via Yoco or PayFast.</p>
+          <p>Submit your business name, domain, logo, favicon, and brand colors, then pay securely via Yoco or PayFast.</p>
         </div>
         <div class="step-card">
           <div class="step-num">3</div>
@@ -402,7 +403,7 @@ interface FeatureCategory {
     <!-- FINAL CTA BANNER -->
     <section class="cta-banner">
       <div class="cta-banner-inner">
-        <h2>Ready to Power Your Restaurant with RestRun?</h2>
+        <h2>Ready to Power Your Business with RestRun?</h2>
         <p>Start with Core POS from R399/month and add features only as you grow.</p>
         <div class="cta-banner-actions">
           <a routerLink="/pricing" role="button" class="btn-white">Calculate Your Price</a>
@@ -961,7 +962,7 @@ export class MarketingHomeComponent {
       id: 'customer',
       label: 'Menu Boards, CRM & Mobile',
       badge: 'Modular Add-ons',
-      headline: 'Engage Diners In-Store & On Their Phones',
+      headline: 'Engage Customers In-Store & On Their Phones',
       summary: 'Turn every screen and smartphone into a commission-free ordering channel with digital TV menu boards, targeted push notifications, promos, and your own branded mobile apps.',
       highlights: [
         'Auto-synced TV Digital Menu Boards with QR ordering callouts',
@@ -981,7 +982,7 @@ export class MarketingHomeComponent {
       id: 'inventory',
       label: 'Inventory & Purchasing',
       badge: 'Modular Add-on · Included in Enterprise',
-      headline: 'Control Food Cost & Never Run Out Mid-Service',
+      headline: 'Control Stock Cost & Never Run Out Mid-Shift',
       summary: 'Track stock levels across branches, run physical stock counts, manage suppliers, and raise purchase orders that feed directly into your accounting ledger.',
       highlights: [
         'Real-time stock balances with automatic low-stock dashboard alerts',
@@ -1000,10 +1001,10 @@ export class MarketingHomeComponent {
       id: 'accounting',
       label: 'Accounting & Finance',
       badge: 'Modular Add-on · Included in Enterprise',
-      headline: 'Real Double-Entry Accounting Built for Restaurants',
+      headline: 'Real Double-Entry Accounting Built for Daily Operations',
       summary: 'Skip manual CSV imports into separate bookkeeping software — RestRun ships with a complete Chart of Accounts, automated journals, bank tracking, Trial Balance, and financial statements.',
       highlights: [
-        'Full Chart of Accounts tailored for restaurant revenue, COGS, and expenses',
+        'Full Chart of Accounts tailored for sales revenue, COGS, and operating expenses',
         'Automated & manual double-entry Journal Entries with audit trail',
         'Bank Account management and cash/card settlement reconciliation',
         'Instant Trial Balance, Income Statement, and Financial Reports'
@@ -1012,7 +1013,7 @@ export class MarketingHomeComponent {
         { title: 'Accounting Overview', tag: 'accounting', src: 'assets/images/screenshots/accounting.png', caption: 'Real-time financial health overview connected directly to POS sales.' },
         { title: 'Chart of Accounts', tag: 'coa', src: 'assets/images/screenshots/chart-of-accounts.png', caption: 'Structured assets, liabilities, equity, revenue, and expense accounts.' },
         { title: 'Journal Entries', tag: 'journals', src: 'assets/images/screenshots/journal-entries.png', caption: 'Balanced debit/credit journal ledger with full traceability.' },
-        { title: 'Bank Accounts', tag: 'banks', src: 'assets/images/screenshots/bank-accounts.png', caption: 'Track cash drawers, card settlements, and restaurant bank accounts.' },
+        { title: 'Bank Accounts', tag: 'banks', src: 'assets/images/screenshots/bank-accounts.png', caption: 'Track cash drawers, card settlements, and business bank accounts.' },
         { title: 'Trial Balance', tag: 'trial-balance', src: 'assets/images/screenshots/trial-balance.png', caption: 'Verify balanced debits and credits across any accounting period.' },
         { title: 'Financial Reports', tag: 'financial-reports', src: 'assets/images/screenshots/financial-reports.png', caption: 'Generate management-ready financial statements in one click.' }
       ]
@@ -1022,7 +1023,7 @@ export class MarketingHomeComponent {
       label: 'Analytics, Closure & Admin',
       badge: 'Included in Starter Plan',
       headline: 'Complete Visibility Over Every Shift, Item & Staff Role',
-      summary: 'Track daily revenue, top-selling menu items, cash-up day closures, and granular staff permissions across one or many restaurant branches.',
+      summary: 'Track daily revenue, top-selling items, cash-up day closures, and granular staff permissions across one or many branches.',
       highlights: [
         'Live executive KPI dashboard with revenue trends and order mix',
         'Item Sales & Revenue Reports to identify your highest-margin dishes',
