@@ -1,17 +1,20 @@
 import { Injectable, signal } from '@angular/core';
 
-export type Theme = 'auto' | 'light' | 'dark';
+export type Theme = 'light' | 'dark';
 
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly STORAGE_KEY = 'picoColorScheme';
 
-  theme = signal<Theme>('auto');
+  theme = signal<Theme>('light');
 
   constructor() {
-    const stored = localStorage.getItem(this.STORAGE_KEY) as Theme | null;
-    const initial: Theme = stored ?? 'auto';
+    const stored = localStorage.getItem(this.STORAGE_KEY);
+    const initial: Theme = stored === 'dark' ? 'dark' : 'light';
     this.theme.set(initial);
+    if (stored !== initial) {
+      localStorage.setItem(this.STORAGE_KEY, initial);
+    }
     this.applyTheme(initial);
   }
 
@@ -21,11 +24,11 @@ export class ThemeService {
     this.applyTheme(value);
   }
 
+  toggle(): void {
+    this.setTheme(this.theme() === 'dark' ? 'light' : 'dark');
+  }
+
   private applyTheme(theme: Theme): void {
-    if (theme === 'auto') {
-      document.documentElement.removeAttribute('data-theme');
-    } else {
-      document.documentElement.setAttribute('data-theme', theme);
-    }
+    document.documentElement.setAttribute('data-theme', theme);
   }
 }
