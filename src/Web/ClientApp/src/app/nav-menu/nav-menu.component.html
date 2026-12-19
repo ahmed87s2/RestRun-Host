@@ -4,15 +4,15 @@
     <!-- Brand -->
     <div class="rr-nav-left">
       <a class="nav-brand brand-logo-wrap" [routerLink]="['/']" (click)="closeMobile()" aria-label="RestRun Home">
-        <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="nav-logo-img brand-logo-light" />
-        <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="nav-logo-img brand-logo-dark" />
-        <span class="rr-brand-pill">Cloud POS</span>
+        <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun logo" class="nav-logo-img brand-logo-light" />
+        <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun logo" class="nav-logo-img brand-logo-dark" />
+        <span class="rr-site-name">Rest<span>Run</span></span>
       </a>
     </div>
 
-    <!-- Center Pill Rail -->
+    <!-- Clean Borderless Nav Links -->
     <div class="rr-nav-center" [class.open]="mobileOpen">
-      <div class="rr-pill-rail">
+      <div class="rr-nav-links">
         <a [routerLink]="['/']" [routerLinkActive]="['rr-active']" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Features</a>
         <a [routerLink]="['/pricing']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Pricing</a>
         <a [routerLink]="['/subscribe']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscribe</a>

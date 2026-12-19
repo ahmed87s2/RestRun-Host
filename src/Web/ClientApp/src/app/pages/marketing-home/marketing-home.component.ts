@@ -118,7 +118,7 @@ interface FeatureCategory {
           <div class="partner-badge" title="Uber Eats">
             <img src="assets/images/integrations/ubereats.svg" alt="Uber Eats" loading="lazy" />
           </div>
-          <div class="partner-badge" title="Uber Direct">
+          <div class="partner-badge dark-badge" title="Uber Direct">
             <img src="assets/images/integrations/uber-direct.webp" alt="Uber Direct" loading="lazy" />
           </div>
           <div class="partner-badge" title="Yoco">
@@ -257,77 +257,118 @@ interface FeatureCategory {
 
       <div class="integrations-grid">
         <article class="int-card">
-          <div class="int-visual logo-stage">
-            <img src="assets/images/integrations/ubereats.svg" alt="Uber Eats" loading="lazy" class="int-logo" />
+          <div class="int-head">
+            <div class="int-icon-box">
+              <img src="assets/images/integrations/ubereats.svg" alt="Uber Eats" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">Delivery Channel</span>
+              <h4>Uber Eats Integration</h4>
+            </div>
           </div>
-          <div class="int-body">
-            <span class="int-pill">Delivery Channel</span>
-            <h4>Uber Eats Integration</h4>
-            <p>Push your menu and stock status directly to Uber Eats and receive incoming delivery orders straight into POS &amp; KDS.</p>
-          </div>
-        </article>
-
-        <article class="int-card">
-          <div class="int-visual logo-stage dual">
-            <img src="assets/images/integrations/uber-direct.webp" alt="Uber Direct" loading="lazy" class="int-logo" />
-            <img src="assets/images/integrations/uber-courier.webp" alt="Uber Direct Courier" loading="lazy" class="int-courier" />
-          </div>
-          <div class="int-body">
-            <span class="int-pill">On-Demand Courier</span>
-            <h4>Uber Direct Dispatch</h4>
-            <p>Offer commission-free online delivery on your own website and dispatch Uber Direct couriers with live tracking.</p>
+          <p>Push your menu and stock status directly to Uber Eats and receive incoming delivery orders straight into POS &amp; KDS.</p>
+          <div class="int-foot">
+            <a routerLink="/pricing">View Add-on Pricing →</a>
           </div>
         </article>
 
         <article class="int-card">
-          <div class="int-visual logo-stage">
-            <img src="assets/images/integrations/yoco.png" alt="Yoco" loading="lazy" class="int-logo" />
+          <div class="int-head">
+            <div class="int-icon-box dark-box rounded-box">
+              <img src="assets/images/integrations/uber-direct.webp" alt="Uber Direct" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">On-Demand Courier</span>
+              <h4>Uber Direct Dispatch</h4>
+            </div>
           </div>
-          <div class="int-body">
-            <span class="int-pill">Online Payments</span>
-            <h4>Yoco Hosted Checkout</h4>
-            <p>Accept fast card payments directly into your restaurant's own Yoco merchant account for QR and online orders.</p>
-          </div>
-        </article>
-
-        <article class="int-card">
-          <div class="int-visual logo-stage">
-            <img src="assets/images/integrations/payfast.svg" alt="PayFast" loading="lazy" class="int-logo" />
-          </div>
-          <div class="int-body">
-            <span class="int-pill">Payments &amp; EFT</span>
-            <h4>PayFast + Saved Cards</h4>
-            <p>Offer Instant EFT, credit/debit cards, and returning-customer saved cards through your PayFast merchant profile.</p>
+          <p>Offer commission-free online delivery on your own website and dispatch Uber Direct couriers with live tracking.</p>
+          <div class="int-foot">
+            <a routerLink="/pricing">View Add-on Pricing →</a>
           </div>
         </article>
 
         <article class="int-card">
-          <div
-            class="int-visual photo-stage"
-            (click)="openLightboxByPath('assets/images/integrations/mobile-app-screenshot.jpg', 'Branded Android & iOS Mobile Apps', 'Your own white-label customer ordering app on Google Play and the Apple App Store with push notifications and live order tracking.')"
-          >
-            <img src="assets/images/integrations/mobile-app-screenshot.jpg" alt="RestRun Branded Mobile App" loading="lazy" class="int-photo" />
-            <span class="photo-zoom">Zoom</span>
+          <div class="int-head">
+            <div class="int-icon-box">
+              <img src="assets/images/integrations/yoco.png" alt="Yoco" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">Online Payments</span>
+              <h4>Yoco Hosted Checkout</h4>
+            </div>
           </div>
-          <div class="int-body">
-            <span class="int-pill">Mobile Apps</span>
-            <h4>Branded Android &amp; iOS Apps</h4>
-            <p>Launch your own Google Play &amp; Apple App Store ordering app with push notifications, loyalty, and in-app version control.</p>
+          <p>Accept fast card payments directly into your restaurant's own Yoco merchant account for QR and online orders.</p>
+          <div class="int-foot">
+            <a routerLink="/pricing">View Add-on Pricing →</a>
           </div>
         </article>
 
         <article class="int-card">
-          <div
-            class="int-visual photo-stage"
-            (click)="openLightboxByPath('assets/images/integrations/thermal-printer.jpg', 'ESC/POS Thermal Receipt & Kitchen Printers', 'Direct USB and network thermal printing for customer receipts and Kitchen Order Tickets (KOT) via the RestRun Device Agent.')"
-          >
-            <img src="assets/images/integrations/thermal-printer.jpg" alt="ESC/POS Thermal Printer" loading="lazy" class="int-photo" />
-            <span class="photo-zoom">Zoom</span>
+          <div class="int-head">
+            <div class="int-icon-box">
+              <img src="assets/images/integrations/payfast.svg" alt="PayFast" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">Payments &amp; EFT</span>
+              <h4>PayFast + Saved Cards</h4>
+            </div>
           </div>
-          <div class="int-body">
-            <span class="int-pill">Hardware</span>
-            <h4>ESC/POS Thermal Printers</h4>
-            <p>Print customer receipts and kitchen order tickets (KOT) over USB or network printers with our lightweight Device Agent.</p>
+          <p>Offer Instant EFT, credit/debit cards, and returning-customer saved cards through your PayFast merchant profile.</p>
+          <div class="int-foot">
+            <a routerLink="/pricing">View Add-on Pricing →</a>
+          </div>
+        </article>
+
+        <article class="int-card">
+          <div class="int-head">
+            <div
+              class="int-icon-box media-box"
+              (click)="openLightboxByPath('assets/images/integrations/mobile-app-screenshot.jpg', 'Branded Android & iOS Mobile Apps', 'Your own white-label customer ordering app on Google Play and the Apple App Store with push notifications and live order tracking.')"
+              title="Click to preview mobile app"
+            >
+              <img src="assets/images/integrations/mobile-app-screenshot.jpg" alt="RestRun Branded Mobile App" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">Mobile Apps</span>
+              <h4>Branded Android &amp; iOS Apps</h4>
+            </div>
+          </div>
+          <p>Launch your own Google Play &amp; Apple App Store ordering app with push notifications, loyalty, and in-app version control.</p>
+          <div class="int-foot">
+            <button
+              type="button"
+              class="int-preview-link"
+              (click)="openLightboxByPath('assets/images/integrations/mobile-app-screenshot.jpg', 'Branded Android & iOS Mobile Apps', 'Your own white-label customer ordering app on Google Play and the Apple App Store with push notifications and live order tracking.')"
+            >
+              Preview Mobile App ↗
+            </button>
+          </div>
+        </article>
+
+        <article class="int-card">
+          <div class="int-head">
+            <div
+              class="int-icon-box media-box"
+              (click)="openLightboxByPath('assets/images/integrations/thermal-printer.jpg', 'ESC/POS Thermal Receipt & Kitchen Printers', 'Direct USB and network thermal printing for customer receipts and Kitchen Order Tickets (KOT) via the RestRun Device Agent.')"
+              title="Click to preview thermal printer"
+            >
+              <img src="assets/images/integrations/thermal-printer.jpg" alt="ESC/POS Thermal Printer" loading="lazy" />
+            </div>
+            <div>
+              <span class="int-pill">Hardware</span>
+              <h4>ESC/POS Thermal Printers</h4>
+            </div>
+          </div>
+          <p>Print customer receipts and kitchen order tickets (KOT) over USB or network printers with our lightweight Device Agent.</p>
+          <div class="int-foot">
+            <button
+              type="button"
+              class="int-preview-link"
+              (click)="openLightboxByPath('assets/images/integrations/thermal-printer.jpg', 'ESC/POS Thermal Receipt & Kitchen Printers', 'Direct USB and network thermal printing for customer receipts and Kitchen Order Tickets (KOT) via the RestRun Device Agent.')"
+            >
+              Preview Hardware ↗
+            </button>
           </div>
         </article>
       </div>
@@ -648,21 +689,26 @@ interface FeatureCategory {
       background: #ffffff;
       border: 1px solid var(--restrun-border);
       border-radius: 12px;
-      padding: 0.5rem 1.1rem;
-      height: 52px;
+      padding: 0.45rem 1.05rem;
+      height: 50px;
+      min-width: 126px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: transform 0.15s ease, border-color 0.15s ease;
     }
+    .partner-badge.dark-badge {
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
     .partner-badge:hover {
       transform: translateY(-1px);
       border-color: var(--restrun-orange-border);
     }
     .partner-badge img {
-      max-height: 28px;
-      max-width: 124px;
+      max-height: 26px;
+      max-width: 108px;
       width: auto;
       object-fit: contain;
       display: block;
@@ -670,89 +716,104 @@ interface FeatureCategory {
 
     .integrations-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 1.35rem;
     }
     .int-card {
       margin: 0;
-      padding: 0;
-      overflow: hidden;
-      border-radius: 14px;
+      padding: 1.5rem;
+      border-radius: 16px;
       border: 1px solid var(--restrun-border);
-      border-top: 3px solid var(--restrun-orange);
       background: var(--restrun-surface);
       display: flex;
       flex-direction: column;
-      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+      gap: 1rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
     }
     .int-card:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.08);
+      transform: translateY(-3px);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.08);
       border-color: var(--restrun-orange-border);
-      border-top-color: var(--restrun-orange);
     }
-    .int-visual {
-      height: 152px;
-      position: relative;
+    .int-head {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .int-icon-box {
+      width: 64px;
+      height: 64px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      background: #ffffff;
+      border: 1px solid var(--restrun-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
       display: flex;
       align-items: center;
       justify-content: center;
-      border-bottom: 1px solid var(--restrun-border);
+      padding: 0.5rem;
       overflow: hidden;
     }
-    .int-visual.logo-stage {
-      background: #ffffff;
-      padding: 1.25rem 1.5rem;
-      gap: 1rem;
-    }
-    .int-logo {
-      max-height: 62px;
-      max-width: 78%;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .int-visual.logo-stage.dual .int-logo {
-      max-height: 54px;
-      max-width: 56%;
-    }
-    .int-courier {
-      max-height: 92px;
-      max-width: 36%;
-      width: auto;
-      object-fit: contain;
-      display: block;
-    }
-    .int-visual.photo-stage {
-      background: #0f172a;
-      cursor: zoom-in;
-    }
-    .int-photo {
+    .int-icon-box img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
+      object-fit: contain;
       display: block;
-      transition: transform 0.25s ease;
     }
-    .int-visual.photo-stage:hover .int-photo {
-      transform: scale(1.04);
+    .int-icon-box.dark-box {
+      background: #000000;
+      border-color: rgba(255, 255, 255, 0.14);
+      padding: 0.35rem;
     }
-    .photo-zoom {
-      position: absolute;
-      right: 0.65rem;
-      bottom: 0.65rem;
-      padding: 0.2rem 0.6rem;
-      border-radius: 999px;
+    .int-icon-box.rounded-box {
+      border-radius: 18px;
+    }
+    .int-icon-box.media-box {
+      padding: 0;
+      cursor: zoom-in;
+    }
+    .int-icon-box.media-box img {
+      object-fit: cover;
+      transition: transform 0.2s ease;
+    }
+    .int-icon-box.media-box:hover img {
+      transform: scale(1.08);
+    }
+    .int-pill {
+      display: inline-block;
       font-size: 0.72rem;
       font-weight: 700;
-      background: rgba(15, 23, 42, 0.76);
-      color: #ffffff;
-      backdrop-filter: blur(4px);
+      color: var(--restrun-orange);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
     }
-    .int-body { padding: 1.25rem 1.35rem 1.4rem; }
-    .int-pill { font-size: 0.75rem; font-weight: 700; color: var(--restrun-orange); text-transform: uppercase; letter-spacing: 0.04em; }
-    .int-card h4 { margin: 0.35rem 0 0.45rem; }
-    .int-card p { font-size: 0.92rem; color: var(--pico-muted-color); margin: 0; line-height: 1.55; }
+    .int-card h4 { margin: 0.15rem 0 0; font-size: 1.08rem; line-height: 1.25; }
+    .int-card p { font-size: 0.92rem; color: var(--pico-muted-color); margin: 0; line-height: 1.6; flex: 1; }
+    .int-foot {
+      padding-top: 0.85rem;
+      border-top: 1px solid var(--restrun-border);
+      display: flex;
+      align-items: center;
+    }
+    .int-foot a,
+    .int-preview-link {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--restrun-orange);
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      cursor: pointer;
+      width: auto;
+    }
+    .int-foot a:hover,
+    .int-preview-link:hover {
+      color: var(--restrun-orange-hover);
+      text-decoration: underline;
+    }
 
     .steps-grid {
       display: grid;
