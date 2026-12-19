@@ -23,7 +23,13 @@ html {
   --restrun-orange: #ea580c;
   --restrun-orange-hover: #c2410c;
   --restrun-orange-soft: rgba(234, 88, 12, 0.11);
-  --restrun-orange-border: rgba(234, 88, 12, 0.3);
+  --restrun-orange-border: rgba(234, 88, 12, 0.35);
+  --restrun-surface: #ffffff;
+  --restrun-surface-subtle: #f8fafc;
+  --restrun-surface-hover: #fff7ed;
+  --restrun-text: #0f172a;
+  --restrun-text-muted: #475569;
+  --restrun-border: #cbd5e1;
   --pico-primary: #ea580c;
   --pico-primary-background: #ea580c;
   --pico-primary-border: #ea580c;
@@ -39,7 +45,13 @@ html {
   --restrun-orange: #f97316;
   --restrun-orange-hover: #fb923c;
   --restrun-orange-soft: rgba(249, 115, 22, 0.16);
-  --restrun-orange-border: rgba(249, 115, 22, 0.38);
+  --restrun-orange-border: rgba(249, 115, 22, 0.42);
+  --restrun-surface: #181c25;
+  --restrun-surface-subtle: #1f2430;
+  --restrun-surface-hover: #2a221c;
+  --restrun-text: #f1f5f9;
+  --restrun-text-muted: #94a3b8;
+  --restrun-border: #334155;
   --pico-primary: #f97316;
   --pico-primary-background: #ea580c;
   --pico-primary-border: #ea580c;
@@ -55,7 +67,13 @@ html {
     --restrun-orange: #f97316;
     --restrun-orange-hover: #fb923c;
     --restrun-orange-soft: rgba(249, 115, 22, 0.16);
-    --restrun-orange-border: rgba(249, 115, 22, 0.38);
+    --restrun-orange-border: rgba(249, 115, 22, 0.42);
+    --restrun-surface: #181c25;
+    --restrun-surface-subtle: #1f2430;
+    --restrun-surface-hover: #2a221c;
+    --restrun-text: #f1f5f9;
+    --restrun-text-muted: #94a3b8;
+    --restrun-border: #334155;
     --pico-primary: #f97316;
     --pico-primary-background: #ea580c;
     --pico-primary-border: #ea580c;
@@ -64,6 +82,56 @@ html {
     --pico-primary-hover-border: #f97316;
     --pico-primary-focus: rgba(249, 115, 22, 0.28);
     --pico-primary-inverse: #ffffff;
+  }
+}
+
+// ── Theme-friendly Tabs, Pills & Surface Buttons (Light & Dark) ───────────────
+button[role="tab"],
+button.tab-btn,
+button.surface-btn {
+  --pico-background-color: var(--restrun-surface);
+  --pico-border-color: var(--restrun-border);
+  --pico-color: var(--restrun-text);
+  background-color: var(--pico-background-color);
+  border: 1px solid var(--pico-border-color);
+  color: var(--pico-color);
+  box-shadow: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+
+  &:hover:not(:disabled) {
+    --pico-background-color: var(--restrun-surface-hover);
+    --pico-border-color: var(--restrun-orange-border);
+    --pico-color: var(--restrun-orange);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 3px var(--pico-primary-focus);
+  }
+
+  &.active,
+  &[aria-selected="true"] {
+    --pico-background-color: var(--restrun-orange);
+    --pico-border-color: var(--restrun-orange);
+    --pico-color: #ffffff;
+
+    &:hover:not(:disabled) {
+      --pico-background-color: var(--restrun-orange-hover);
+      --pico-border-color: var(--restrun-orange-hover);
+      --pico-color: #ffffff;
+    }
+  }
+}
+
+button.outline,
+[role="button"].outline {
+  --pico-background-color: transparent;
+  --pico-border-color: var(--restrun-orange);
+  --pico-color: var(--restrun-orange);
+
+  &:is(:hover, :active, :focus) {
+    --pico-background-color: var(--restrun-orange-soft);
+    --pico-border-color: var(--restrun-orange-hover);
+    --pico-color: var(--restrun-orange-hover);
   }
 }
 

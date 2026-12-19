@@ -171,12 +171,12 @@ interface FeatureCategory {
             @if (cat.shots.length > 1) {
               <div class="thumb-strip">
                 @for (s of cat.shots; track s.src; let i = $index) {
-                  <button
-                    type="button"
-                    class="thumb-btn"
-                    [class.active]="activeShotIndex() === i"
-                    (click)="activeShotIndex.set(i)"
-                  >
+                <button
+                  type="button"
+                  class="thumb-btn surface-btn"
+                  [class.active]="activeShotIndex() === i"
+                  (click)="activeShotIndex.set(i)"
+                >
                     <img [src]="s.src" [alt]="s.title" loading="lazy" />
                     <span>{{ s.title }}</span>
                   </button>
@@ -383,20 +383,12 @@ interface FeatureCategory {
       margin-bottom: 1rem;
     }
     .preview-tab {
-      padding: 0.45rem 0.95rem;
+      padding: 0.45rem 1rem;
       font-size: 0.88rem;
       font-weight: 600;
       border-radius: 999px;
-      border: 1px solid var(--pico-muted-border-color);
-      background: var(--pico-card-background-color);
-      color: var(--pico-color);
       margin: 0;
       cursor: pointer;
-    }
-    .preview-tab.active {
-      background: var(--restrun-orange);
-      border-color: var(--restrun-orange);
-      color: #fff;
     }
 
     .browser-frame {
@@ -487,20 +479,12 @@ interface FeatureCategory {
       margin-bottom: 2rem;
     }
     .cat-tab {
-      padding: 0.55rem 1.05rem;
+      padding: 0.55rem 1.1rem;
       font-size: 0.9rem;
       font-weight: 600;
       border-radius: 8px;
-      border: 1px solid var(--pico-muted-border-color);
-      background: var(--pico-card-background-color);
-      color: var(--pico-color);
       margin: 0;
       cursor: pointer;
-    }
-    .cat-tab.active {
-      background: var(--restrun-orange);
-      border-color: var(--restrun-orange);
-      color: #fff;
     }
 
     .showcase-panel {
@@ -540,16 +524,18 @@ interface FeatureCategory {
       margin-top: 0.85rem;
     }
     .thumb-btn {
-      padding: 0.35rem;
+      padding: 0.4rem;
       border-radius: 8px;
-      border: 2px solid var(--pico-muted-border-color);
-      background: var(--pico-card-background-color);
-      color: var(--pico-color);
+      border-width: 2px;
       text-align: center;
       margin: 0;
       cursor: pointer;
     }
-    .thumb-btn.active { border-color: var(--restrun-orange); }
+    .thumb-btn.active {
+      --pico-background-color: var(--restrun-surface-hover);
+      --pico-border-color: var(--restrun-orange);
+      --pico-color: var(--restrun-orange);
+    }
     .thumb-btn img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; display: block; margin-bottom: 0.3rem; }
     .thumb-btn span { font-size: 0.75rem; font-weight: 600; display: block; line-height: 1.2; }
 
