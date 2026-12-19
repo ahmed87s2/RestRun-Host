@@ -675,7 +675,7 @@ export class PricingComponent implements OnInit {
   readonly loading = signal(true);
   readonly plans = signal<PublicPlan[]>([]);
   readonly addons = signal<PublicAddon[]>([]);
-  readonly cycle = signal<'Monthly' | 'Annual'>('Annual');
+  readonly cycle = signal<'Monthly' | 'Annual'>('Monthly');
   readonly selectedPlanSlug = signal<string>('growth');
   readonly selectedAddons = signal<string[]>([]);
   readonly extraBranches = signal<number>(0);

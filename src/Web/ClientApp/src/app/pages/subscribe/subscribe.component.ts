@@ -610,7 +610,7 @@ export class SubscribeComponent implements OnInit {
   readonly ownerPhone = signal('');
   readonly country = signal('South Africa');
   readonly planSlug = signal('growth');
-  readonly billingCycle = signal<'Monthly' | 'Annual'>('Annual');
+  readonly billingCycle = signal<'Monthly' | 'Annual'>('Monthly');
   readonly extraBranches = signal(0);
   readonly selectedAddons = signal<string[]>([]);
   readonly paymentProvider = signal<'Yoco' | 'PayFast'>('Yoco');
