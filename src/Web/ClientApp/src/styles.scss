@@ -621,23 +621,17 @@ app-nav-menu > header nav > ul:first-child a {
   color: var(--pico-contrast);
 }
 
-// ── Login / Register centered layout ──────────────────────────────────────────
-app-root > main:has(> app-login, > app-register) {
+// ── Login centered full-bleed layout ──────────────────────────────────────────
+app-root > main:has(> app-login) {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  min-height: 100vh;
+  padding: 0;
+  max-width: none;
 
-  > app-login,
-  > app-register {
+  > app-login {
     display: contents;
-  }
-
-  > app-login > article,
-  > app-register > article {
-    width: 100%;
-    max-width: map.get(map.get($breakpoints, "md"), "viewport");
   }
 }
 

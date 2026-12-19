@@ -1,26 +1,115 @@
-<article>
-  <div class="auth-brand">
-    <img src="assets/images/logo/restrun-logo-light.png" alt="RestRun" class="brand-logo-light" />
-    <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="brand-logo-dark" />
+<section class="login-stage">
+  <div class="login-shell">
+    <!-- Left Brand Showcase Panel -->
+    <div class="login-brand-panel">
+      <div class="brand-glow" aria-hidden="true"></div>
+      <div class="brand-top">
+        <a routerLink="/" class="brand-lockup" aria-label="RestRun Home">
+          <img src="assets/images/logo/restrun-logo-dark.png" alt="RestRun" class="brand-logo" />
+          <span class="brand-wordmark">RestRun</span>
+        </a>
+        <span class="panel-badge">Control Plane</span>
+      </div>
+
+      <div class="brand-body">
+        <h1>Manage Subscriptions, Licenses &amp; Clients</h1>
+        <p>
+          Centralized operations for plans, modular add-ons, RSA-signed cloud licenses, and live business provisioning.
+        </p>
+
+        <ul class="brand-highlights">
+          <li>
+            <span class="hl-dot">✓</span>
+            <span>Zero-restart signed license synchronization</span>
+          </li>
+          <li>
+            <span class="hl-dot">✓</span>
+            <span>Instant plan, branch &amp; add-on control</span>
+          </li>
+          <li>
+            <span class="hl-dot">✓</span>
+            <span>Automated Yoco &amp; PayFast billing workflows</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="brand-foot">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>License &amp; Billing Services Operational</span>
+      </div>
+    </div>
+
+    <!-- Right Sign-In Form Panel -->
+    <div class="login-form-panel">
+      <div class="form-head">
+        <span class="eyebrow">Administrator Access</span>
+        <h2>Welcome back</h2>
+        <p class="muted">Sign in with your RestRun platform credentials to continue.</p>
+      </div>
+
+      <form (ngSubmit)="login()" #loginForm="ngForm" class="login-form" novalidate>
+        <div class="field-group">
+          <label for="email">Email address</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            [(ngModel)]="email"
+            required
+            placeholder="admin@restrun.co.za"
+            [attr.aria-invalid]="invalid ? true : null"
+            aria-describedby="login-error"
+            autocomplete="username"
+            (ngModelChange)="invalid = false"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="password">Password</label>
+          <div class="password-wrap">
+            <input
+              [type]="showPassword ? 'text' : 'password'"
+              id="password"
+              name="password"
+              [(ngModel)]="password"
+              required
+              placeholder="Enter your password"
+              [attr.aria-invalid]="invalid ? true : null"
+              aria-describedby="login-error"
+              autocomplete="current-password"
+              (ngModelChange)="invalid = false"
+            />
+            <button
+              type="button"
+              class="pw-toggle"
+              (click)="togglePassword()"
+              [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'"
+            >
+              {{ showPassword ? 'Hide' : 'Show' }}
+            </button>
+          </div>
+        </div>
+
+        @if (invalid) {
+          <div id="login-error" class="login-error-box" role="alert">
+            Invalid email or password. Please check your credentials and try again.
+          </div>
+        }
+
+        <button
+          type="submit"
+          class="login-submit"
+          [disabled]="submitting || !email.trim() || !password"
+          [attr.aria-busy]="submitting"
+        >
+          {{ submitting ? 'Signing in…' : 'Sign In to Control Plane →' }}
+        </button>
+      </form>
+
+      <div class="form-foot">
+        <span class="muted">Setting up a new business?</span>
+        <a routerLink="/pricing">View Plans &amp; Pricing →</a>
+      </div>
+    </div>
   </div>
-  <h2>Log in</h2>
-  <form (ngSubmit)="login()" #loginForm="ngForm">
-    <label for="email">Email</label>
-    <input type="email" id="email" name="email" [(ngModel)]="email"
-      [attr.aria-invalid]="invalid ? true : null"
-      aria-describedby="login-error"
-      autocomplete="username"
-      (ngModelChange)="invalid = false" />
-    <label for="password">Password</label>
-    <input type="password" id="password" name="password" [(ngModel)]="password"
-      [attr.aria-invalid]="invalid ? true : null"
-      aria-describedby="login-error"
-      autocomplete="current-password"
-      (ngModelChange)="invalid = false" />
-    @if (invalid) {
-      <small id="login-error">Invalid email or password.</small>
-    }
-    <button type="submit">Log in</button>
-    <p style="margin-top: 1rem">Don't have an account? <a [routerLink]="['/register']">Register</a></p>
-  </form>
-</article>
+</section>
