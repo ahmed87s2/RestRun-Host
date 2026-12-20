@@ -120,6 +120,32 @@ export interface ProvisioningSnippet {
   appSettingsJson: string;
 }
 
+export interface YocoGatewayStatus {
+  activeMode: 'Test' | 'Live';
+  activeModeConfigured: boolean;
+  testConfigured: boolean;
+  liveConfigured: boolean;
+  testPublicKeyPreview?: string | null;
+  testSecretKeyPreview?: string | null;
+  livePublicKeyPreview?: string | null;
+  liveSecretKeyPreview?: string | null;
+}
+
+export interface PayFastGatewayStatus {
+  activeMode: 'Test' | 'Live';
+  activeModeConfigured: boolean;
+  testConfigured: boolean;
+  liveConfigured: boolean;
+  testMerchantIdPreview?: string | null;
+  liveMerchantIdPreview?: string | null;
+}
+
+export interface PaymentGatewaysStatus {
+  yoco: YocoGatewayStatus;
+  payFast: PayFastGatewayStatus;
+  allowDemoCheckout: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlatformApiService {
   constructor(private http: HttpClient) {}
@@ -207,6 +233,14 @@ export class PlatformApiService {
 
   getProvisioningSnippet(id: number): Observable<ProvisioningSnippet> {
     return this.http.get<ProvisioningSnippet>(`/api/admin/subscriptions/${id}/provisioning`);
+  }
+
+  getPaymentGateways(): Observable<PaymentGatewaysStatus> {
+    return this.http.get<PaymentGatewaysStatus>('/api/admin/subscriptions/payment-gateways');
+  }
+
+  updatePaymentGateways(payload: { yocoMode?: 'Test' | 'Live'; payFastMode?: 'Test' | 'Live' }): Observable<PaymentGatewaysStatus> {
+    return this.http.put<PaymentGatewaysStatus>('/api/admin/subscriptions/payment-gateways', payload);
   }
 
   submitPayFastForm(actionUrl: string, fields: Record<string, string>): void {

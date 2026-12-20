@@ -66,6 +66,7 @@ public static class DependencyInjection
         });
 
         builder.Services.AddSingleton<ILicenseSigningService, RsaLicenseSigningService>();
+        builder.Services.AddSingleton<IPaymentGatewayModeStore, PaymentGatewayModeStore>();
         builder.Services.AddScoped<IPlatformPaymentGateway, PlatformPaymentGateway>();
         builder.Services.AddScoped<ISubscriptionActivationService, SubscriptionActivationService>();
     }

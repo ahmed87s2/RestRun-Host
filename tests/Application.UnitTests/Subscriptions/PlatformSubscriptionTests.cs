@@ -137,13 +137,108 @@ public class PlatformSubscriptionTests
         sig.Length.ShouldBe(32);
 
         var withSig = new Dictionary<string, string>(fields) { ["signature"] = sig };
-        var gateway = new PlatformPaymentGateway(
-            null!,
-            Options.Create(new PlatformBillingOptions { PayFastPassphrase = "test-passphrase" }),
-            NullLogger<PlatformPaymentGateway>.Instance);
+        var billingOpts = Options.Create(new PlatformBillingOptions
+        {
+            PayFast = new PayFastBillingOptions
+            {
+                Mode = PaymentGatewayModes.Test,
+                TestMerchantId = "10000100",
+                TestMerchantKey = "46f0cd694581a",
+                TestPassphrase = "test-passphrase"
+            }
+        });
+        var tempModeFile = Path.Combine(Path.GetTempPath(), $"pf-modes-{Guid.NewGuid():N}.json");
+        try
+        {
+            var modeStore = new PaymentGatewayModeStore(billingOpts, NullLogger<PaymentGatewayModeStore>.Instance, tempModeFile);
+            var gateway = new PlatformPaymentGateway(
+                null!,
+                billingOpts,
+                modeStore,
+                NullLogger<PlatformPaymentGateway>.Instance);
 
-        gateway.VerifyPayFastItnSignature(withSig).ShouldBeTrue();
-        withSig["amount"] = "1.00";
-        gateway.VerifyPayFastItnSignature(withSig).ShouldBeFalse();
+            gateway.VerifyPayFastItnSignature(withSig).ShouldBeTrue();
+            withSig["amount"] = "1.00";
+            gateway.VerifyPayFastItnSignature(withSig).ShouldBeFalse();
+        }
+        finally
+        {
+            if (File.Exists(tempModeFile)) File.Delete(tempModeFile);
+        }
+    }
+
+    [Test]
+    public void PaymentGatewayModeStore_SwitchesYocoAndPayFastBetweenTestAndLiveIndependently()
+    {
+        var billingOpts = Options.Create(new PlatformBillingOptions
+        {
+            Yoco = new YocoBillingOptions
+            {
+                Mode = PaymentGatewayModes.Test,
+                TestPublicKey = "pk_test_1234567890abcd",
+                TestSecretKey = "sk_test_1234567890abcd",
+                LivePublicKey = "pk_live_9876543210wxyz",
+                LiveSecretKey = "sk_live_9876543210wxyz"
+            },
+            PayFast = new PayFastBillingOptions
+            {
+                Mode = PaymentGatewayModes.Live,
+                TestMerchantId = "10000100",
+                TestMerchantKey = "46f0cd694581a",
+                TestPassphrase = "test-pass",
+                LiveMerchantId = "20000200",
+                LiveMerchantKey = "live-merchant-key",
+                LivePassphrase = "live-pass"
+            }
+        });
+
+        var tempModeFile = Path.Combine(Path.GetTempPath(), $"gw-modes-{Guid.NewGuid():N}.json");
+        try
+        {
+            var modeStore = new PaymentGatewayModeStore(billingOpts, NullLogger<PaymentGatewayModeStore>.Instance, tempModeFile);
+            var gateway = new PlatformPaymentGateway(
+                null!,
+                billingOpts,
+                modeStore,
+                NullLogger<PlatformPaymentGateway>.Instance);
+
+            // Initial state: Yoco=Test, PayFast=Live (isolated from each other)
+            gateway.ActiveYocoMode.ShouldBe(PaymentGatewayModes.Test);
+            gateway.ActiveYocoPublicKey.ShouldBe("pk_test_1234567890abcd");
+            gateway.ActivePayFastMode.ShouldBe(PaymentGatewayModes.Live);
+
+            var payment = new SubscriptionPayment { Id = 10, Amount = 799m, Currency = "ZAR", Description = "Growth", IdempotencyKey = "k1" };
+            var sub = new ClientSubscription { OwnerName = "Ahmed", OwnerEmail = "a@b.com" };
+
+            var livePf = gateway.BuildPayFastCheckout(payment, sub, "https://r/ok", "https://r/no", "https://r/itn");
+            livePf.PayFastActionUrl.ShouldBe("https://www.payfast.co.za/eng/process");
+            livePf.PayFastFields!["merchant_id"].ShouldBe("20000200");
+
+            // Admin toggles Yoco to Live and PayFast to Test
+            modeStore.SetModes(PaymentGatewayModes.Live, PaymentGatewayModes.Test);
+            gateway.ActiveYocoMode.ShouldBe(PaymentGatewayModes.Live);
+            gateway.ActiveYocoPublicKey.ShouldBe("pk_live_9876543210wxyz");
+            gateway.ActivePayFastMode.ShouldBe(PaymentGatewayModes.Test);
+
+            var testPf = gateway.BuildPayFastCheckout(payment, sub, "https://r/ok", "https://r/no", "https://r/itn");
+            testPf.PayFastActionUrl.ShouldBe("https://sandbox.payfast.co.za/eng/process");
+            testPf.PayFastFields!["merchant_id"].ShouldBe("10000100");
+
+            // Reloading store from persisted file preserves admin toggle across restarts
+            var reloaded = new PaymentGatewayModeStore(billingOpts, NullLogger<PaymentGatewayModeStore>.Instance, tempModeFile);
+            reloaded.GetYocoMode().ShouldBe(PaymentGatewayModes.Live);
+            reloaded.GetPayFastMode().ShouldBe(PaymentGatewayModes.Test);
+
+            // Status masks secrets safely
+            var status = gateway.GetGatewaysStatus();
+            status.Yoco.TestSecretKeyPreview.ShouldNotBeNull();
+            status.Yoco.TestSecretKeyPreview.ShouldNotContain("1234567890");
+            status.Yoco.LiveConfigured.ShouldBeTrue();
+            status.PayFast.TestConfigured.ShouldBeTrue();
+        }
+        finally
+        {
+            if (File.Exists(tempModeFile)) File.Delete(tempModeFile);
+        }
     }
 }

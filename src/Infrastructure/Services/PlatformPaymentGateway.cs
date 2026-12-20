@@ -13,24 +13,72 @@ using RestRunPlatform.Domain.Entities;
 namespace RestRunPlatform.Infrastructure.Services;
 
 /// <summary>
-/// Platform-level billing gateway for RestRun subscription revenue via Yoco &amp; PayFast (ZAR).
+/// Platform-level billing gateway for RestRun subscription revenue via isolated Yoco &amp; PayFast (ZAR) configs,
+/// each supporting independent Test and Live credentials toggled by the admin at runtime.
 /// </summary>
 public sealed class PlatformPaymentGateway(
     IHttpClientFactory httpClientFactory,
     IOptions<PlatformBillingOptions> options,
+    IPaymentGatewayModeStore modeStore,
     ILogger<PlatformPaymentGateway> logger) : IPlatformPaymentGateway
 {
     public const string HttpClientName = "PlatformBilling";
 
     private PlatformBillingOptions Opts => options.Value;
 
-    public bool IsYocoConfigured => !string.IsNullOrWhiteSpace(Opts.YocoSecretKey);
+    public string ActiveYocoMode => modeStore.GetYocoMode();
+    public string ActivePayFastMode => modeStore.GetPayFastMode();
 
-    public bool IsPayFastConfigured =>
-        !string.IsNullOrWhiteSpace(Opts.PayFastMerchantId)
-        && !string.IsNullOrWhiteSpace(Opts.PayFastMerchantKey);
+    public string? ActiveYocoPublicKey => ResolveYocoKeys(ActiveYocoMode).PublicKey;
+
+    public bool IsYocoConfigured => !string.IsNullOrWhiteSpace(ResolveYocoKeys(ActiveYocoMode).SecretKey);
+
+    public bool IsPayFastConfigured
+    {
+        get
+        {
+            var pf = ResolvePayFastKeys(ActivePayFastMode);
+            return !string.IsNullOrWhiteSpace(pf.MerchantId) && !string.IsNullOrWhiteSpace(pf.MerchantKey);
+        }
+    }
 
     public bool AllowDemoCheckout => Opts.AllowDemoCheckout;
+
+    public PaymentGatewaysStatusDto GetGatewaysStatus()
+    {
+        var yocoMode = ActiveYocoMode;
+        var yocoTest = ResolveYocoKeys(PaymentGatewayModes.Test);
+        var yocoLive = ResolveYocoKeys(PaymentGatewayModes.Live);
+
+        var pfMode = ActivePayFastMode;
+        var pfTest = ResolvePayFastKeys(PaymentGatewayModes.Test);
+        var pfLive = ResolvePayFastKeys(PaymentGatewayModes.Live);
+
+        var yocoTestConfigured = !string.IsNullOrWhiteSpace(yocoTest.SecretKey);
+        var yocoLiveConfigured = !string.IsNullOrWhiteSpace(yocoLive.SecretKey);
+
+        var pfTestConfigured = !string.IsNullOrWhiteSpace(pfTest.MerchantId) && !string.IsNullOrWhiteSpace(pfTest.MerchantKey);
+        var pfLiveConfigured = !string.IsNullOrWhiteSpace(pfLive.MerchantId) && !string.IsNullOrWhiteSpace(pfLive.MerchantKey);
+
+        return new PaymentGatewaysStatusDto(
+            Yoco: new YocoGatewayStatusDto(
+                ActiveMode: yocoMode,
+                ActiveModeConfigured: yocoMode == PaymentGatewayModes.Live ? yocoLiveConfigured : yocoTestConfigured,
+                TestConfigured: yocoTestConfigured,
+                LiveConfigured: yocoLiveConfigured,
+                TestPublicKeyPreview: MaskKey(yocoTest.PublicKey),
+                TestSecretKeyPreview: MaskKey(yocoTest.SecretKey),
+                LivePublicKeyPreview: MaskKey(yocoLive.PublicKey),
+                LiveSecretKeyPreview: MaskKey(yocoLive.SecretKey)),
+            PayFast: new PayFastGatewayStatusDto(
+                ActiveMode: pfMode,
+                ActiveModeConfigured: pfMode == PaymentGatewayModes.Live ? pfLiveConfigured : pfTestConfigured,
+                TestConfigured: pfTestConfigured,
+                LiveConfigured: pfLiveConfigured,
+                TestMerchantIdPreview: MaskKey(pfTest.MerchantId),
+                LiveMerchantIdPreview: MaskKey(pfLive.MerchantId)),
+            AllowDemoCheckout: AllowDemoCheckout);
+    }
 
     public async Task<HostedCheckoutResult> CreateYocoCheckoutAsync(
         SubscriptionPayment payment,
@@ -38,21 +86,24 @@ public sealed class PlatformPaymentGateway(
         string cancelUrl,
         CancellationToken cancellationToken)
     {
-        if (!IsYocoConfigured)
+        var activeMode = ActiveYocoMode;
+        var (_, secretKey, apiBaseUrl) = ResolveYocoKeys(activeMode);
+
+        if (string.IsNullOrWhiteSpace(secretKey))
         {
             if (AllowDemoCheckout)
             {
                 return new HostedCheckoutResult("demo", null, $"demo-{payment.IdempotencyKey}", null, null);
             }
 
-            throw new InvalidOperationException("Yoco checkout is not configured on this server.");
+            throw new InvalidOperationException($"Yoco {activeMode} secret key is not configured on this server.");
         }
 
         var client = httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            $"{Opts.YocoApiBaseUrl.TrimEnd('/')}/api/checkouts");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Opts.YocoSecretKey);
+            $"{apiBaseUrl.TrimEnd('/')}/api/checkouts");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secretKey);
         request.Headers.Add("Idempotency-Key", payment.IdempotencyKey);
         request.Content = JsonContent.Create(new
         {
@@ -65,7 +116,8 @@ public sealed class PlatformPaymentGateway(
             {
                 paymentId = payment.Id,
                 subscriptionId = payment.ClientSubscriptionId,
-                description = payment.Description
+                description = payment.Description,
+                gatewayMode = activeMode
             }
         });
 
@@ -73,7 +125,7 @@ public sealed class PlatformPaymentGateway(
         var body = await response.Content.ReadAsStringAsync(cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
-            logger.LogWarning("Yoco checkout creation failed ({Status}): {Body}", (int)response.StatusCode, body);
+            logger.LogWarning("Yoco ({Mode}) checkout creation failed ({Status}): {Body}", activeMode, (int)response.StatusCode, body);
             throw new InvalidOperationException("Unable to initiate Yoco checkout. Please try again.");
         }
 
@@ -86,7 +138,8 @@ public sealed class PlatformPaymentGateway(
 
     public async Task<bool> VerifyYocoCheckoutPaidAsync(string checkoutId, CancellationToken cancellationToken)
     {
-        if (!IsYocoConfigured || string.IsNullOrWhiteSpace(checkoutId))
+        var (_, secretKey, apiBaseUrl) = ResolveYocoKeys(ActiveYocoMode);
+        if (string.IsNullOrWhiteSpace(secretKey) || string.IsNullOrWhiteSpace(checkoutId))
         {
             return false;
         }
@@ -94,8 +147,8 @@ public sealed class PlatformPaymentGateway(
         var client = httpClientFactory.CreateClient(HttpClientName);
         using var request = new HttpRequestMessage(
             HttpMethod.Get,
-            $"{Opts.YocoApiBaseUrl.TrimEnd('/')}/api/checkouts/{Uri.EscapeDataString(checkoutId)}");
-        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Opts.YocoSecretKey);
+            $"{apiBaseUrl.TrimEnd('/')}/api/checkouts/{Uri.EscapeDataString(checkoutId)}");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", secretKey);
 
         using var response = await client.SendAsync(request, cancellationToken);
         if (!response.IsSuccessStatusCode)
@@ -116,20 +169,23 @@ public sealed class PlatformPaymentGateway(
         string cancelUrl,
         string notifyUrl)
     {
-        if (!IsPayFastConfigured)
+        var activeMode = ActivePayFastMode;
+        var (merchantId, merchantKey, passphrase, isSandbox) = ResolvePayFastKeys(activeMode);
+
+        if (string.IsNullOrWhiteSpace(merchantId) || string.IsNullOrWhiteSpace(merchantKey))
         {
             if (AllowDemoCheckout)
             {
                 return new HostedCheckoutResult("demo", null, $"demo-{payment.IdempotencyKey}", null, null);
             }
 
-            throw new InvalidOperationException("PayFast checkout is not configured on this server.");
+            throw new InvalidOperationException($"PayFast {activeMode} credentials are not configured on this server.");
         }
 
         var fields = new Dictionary<string, string>
         {
-            ["merchant_id"] = Opts.PayFastMerchantId!,
-            ["merchant_key"] = Opts.PayFastMerchantKey!,
+            ["merchant_id"] = merchantId,
+            ["merchant_key"] = merchantKey,
             ["return_url"] = returnUrl,
             ["cancel_url"] = cancelUrl,
             ["notify_url"] = notifyUrl,
@@ -140,9 +196,9 @@ public sealed class PlatformPaymentGateway(
             ["item_name"] = payment.Description
         };
 
-        fields["signature"] = ComputePayFastSignature(fields, Opts.PayFastPassphrase);
+        fields["signature"] = ComputePayFastSignature(fields, passphrase);
 
-        var actionUrl = Opts.PayFastSandbox
+        var actionUrl = isSandbox
             ? "https://sandbox.payfast.co.za/eng/process"
             : "https://www.payfast.co.za/eng/process";
 
@@ -156,7 +212,8 @@ public sealed class PlatformPaymentGateway(
             return false;
         }
 
-        var expected = ComputePayFastSignature(formFields, Opts.PayFastPassphrase);
+        var (_, _, passphrase, _) = ResolvePayFastKeys(ActivePayFastMode);
+        var expected = ComputePayFastSignature(formFields, passphrase);
         return CryptographicOperations.FixedTimeEquals(
             Encoding.ASCII.GetBytes(expected.ToLowerInvariant()),
             Encoding.ASCII.GetBytes(received.Trim().ToLowerInvariant()));
@@ -195,10 +252,63 @@ public sealed class PlatformPaymentGateway(
         return Convert.ToHexString(hash).ToLowerInvariant();
     }
 
-    private static string UrlEncodePayFast(string value)
+    private (string? PublicKey, string? SecretKey, string ApiBaseUrl) ResolveYocoKeys(string mode)
     {
-        var encoded = Uri.EscapeDataString(value).Replace("%20", "+");
-        // PayFast expects uppercase hex in percent-encoded sequences (Uri.EscapeDataString already produces uppercase).
-        return encoded;
+        var yoco = Opts.Yoco ?? new YocoBillingOptions();
+        var apiBaseUrl = !string.IsNullOrWhiteSpace(yoco.ApiBaseUrl)
+            ? yoco.ApiBaseUrl
+            : (!string.IsNullOrWhiteSpace(Opts.YocoApiBaseUrl) ? Opts.YocoApiBaseUrl : "https://payments.yoco.com");
+
+        if (string.Equals(mode, PaymentGatewayModes.Live, StringComparison.OrdinalIgnoreCase))
+        {
+            var pub = !string.IsNullOrWhiteSpace(yoco.LivePublicKey) ? yoco.LivePublicKey.Trim() : NullIfEmpty(Opts.YocoPublicKey);
+            var sec = !string.IsNullOrWhiteSpace(yoco.LiveSecretKey) ? yoco.LiveSecretKey.Trim() : NullIfEmpty(Opts.YocoSecretKey);
+            return (pub, sec, apiBaseUrl);
+        }
+
+        var testPub = !string.IsNullOrWhiteSpace(yoco.TestPublicKey) ? yoco.TestPublicKey.Trim() : NullIfEmpty(Opts.YocoPublicKey);
+        var testSec = !string.IsNullOrWhiteSpace(yoco.TestSecretKey) ? yoco.TestSecretKey.Trim() : NullIfEmpty(Opts.YocoSecretKey);
+        return (testPub, testSec, apiBaseUrl);
     }
+
+    private (string? MerchantId, string? MerchantKey, string? Passphrase, bool IsSandbox) ResolvePayFastKeys(string mode)
+    {
+        var pf = Opts.PayFast ?? new PayFastBillingOptions();
+
+        if (string.Equals(mode, PaymentGatewayModes.Live, StringComparison.OrdinalIgnoreCase))
+        {
+            var id = !string.IsNullOrWhiteSpace(pf.LiveMerchantId) ? pf.LiveMerchantId.Trim() : NullIfEmpty(Opts.PayFastMerchantId);
+            var key = !string.IsNullOrWhiteSpace(pf.LiveMerchantKey) ? pf.LiveMerchantKey.Trim() : NullIfEmpty(Opts.PayFastMerchantKey);
+            var pass = !string.IsNullOrWhiteSpace(pf.LivePassphrase) ? pf.LivePassphrase.Trim() : NullIfEmpty(Opts.PayFastPassphrase);
+            return (id, key, pass, false);
+        }
+
+        var testId = !string.IsNullOrWhiteSpace(pf.TestMerchantId) ? pf.TestMerchantId.Trim() : NullIfEmpty(Opts.PayFastMerchantId);
+        var testKey = !string.IsNullOrWhiteSpace(pf.TestMerchantKey) ? pf.TestMerchantKey.Trim() : NullIfEmpty(Opts.PayFastMerchantKey);
+        var testPass = !string.IsNullOrWhiteSpace(pf.TestPassphrase) ? pf.TestPassphrase.Trim() : NullIfEmpty(Opts.PayFastPassphrase);
+        return (testId, testKey, testPass, true);
+    }
+
+    private static string? NullIfEmpty(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? MaskKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length <= 8)
+        {
+            return new string('*', trimmed.Length);
+        }
+
+        var prefixLen = Math.Min(8, trimmed.Length - 4);
+        return $"{trimmed[..prefixLen]}…{trimmed[^4..]}";
+    }
+
+    private static string UrlEncodePayFast(string value) =>
+        Uri.EscapeDataString(value).Replace("%20", "+");
 }

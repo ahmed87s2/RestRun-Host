@@ -63,6 +63,10 @@ public sealed record ProvisioningSnippetResponse(
     string PublicKeyPem,
     string AppSettingsJson);
 
+public sealed record UpdatePaymentGatewayModesRequest(
+    string? YocoMode,
+    string? PayFastMode);
+
 public class AdminSubscriptions : IEndpointGroup
 {
     public static string RoutePrefix => "/api/admin/subscriptions";
@@ -75,6 +79,8 @@ public class AdminSubscriptions : IEndpointGroup
         groupBuilder.MapPost("/", Create);
         groupBuilder.MapPut("/{id:int}", Update);
         groupBuilder.MapGet("/{id:int}/provisioning", GetProvisioningSnippet);
+        groupBuilder.MapGet("/payment-gateways", GetPaymentGateways);
+        groupBuilder.MapPut("/payment-gateways", UpdatePaymentGateways);
     }
 
     public static async Task<Ok<List<AdminSubscriptionDto>>> GetAll(
@@ -225,6 +231,28 @@ public class AdminSubscriptions : IEndpointGroup
 
         var json = JsonSerializer.Serialize(snippetObj, new JsonSerializerOptions { WriteIndented = true });
         return TypedResults.Ok(new ProvisioningSnippetResponse(sub.TenantKey, token, publicKey, json));
+    }
+
+    public static Ok<PaymentGatewaysStatusDto> GetPaymentGateways(IPlatformPaymentGateway paymentGateway) =>
+        TypedResults.Ok(paymentGateway.GetGatewaysStatus());
+
+    public static Results<Ok<PaymentGatewaysStatusDto>, BadRequest<string>> UpdatePaymentGateways(
+        UpdatePaymentGatewayModesRequest request,
+        IPaymentGatewayModeStore modeStore,
+        IPlatformPaymentGateway paymentGateway)
+    {
+        if (!string.IsNullOrWhiteSpace(request.YocoMode) && !PaymentGatewayModes.IsValid(request.YocoMode))
+        {
+            return TypedResults.BadRequest("YocoMode must be 'Test' or 'Live'.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.PayFastMode) && !PaymentGatewayModes.IsValid(request.PayFastMode))
+        {
+            return TypedResults.BadRequest("PayFastMode must be 'Test' or 'Live'.");
+        }
+
+        modeStore.SetModes(request.YocoMode, request.PayFastMode);
+        return TypedResults.Ok(paymentGateway.GetGatewaysStatus());
     }
 
     private static AdminSubscriptionDto ToDto(ClientSubscription c) =>

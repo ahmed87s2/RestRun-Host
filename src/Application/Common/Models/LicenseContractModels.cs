@@ -40,21 +40,83 @@ public sealed class LicenseSigningOptions
     public string PublicBaseUrl { get; set; } = "https://restrun.com";
 }
 
+public static class PaymentGatewayModes
+{
+    public const string Test = "Test";
+    public const string Live = "Live";
+
+    public static string Normalize(string? mode) =>
+        string.Equals(mode?.Trim(), Live, StringComparison.OrdinalIgnoreCase) ? Live : Test;
+
+    public static bool IsValid(string? mode) =>
+        string.Equals(mode?.Trim(), Test, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(mode?.Trim(), Live, StringComparison.OrdinalIgnoreCase);
+}
+
+public sealed class YocoBillingOptions
+{
+    public string Mode { get; set; } = PaymentGatewayModes.Test;
+    public string ApiBaseUrl { get; set; } = "https://payments.yoco.com";
+    public string? TestPublicKey { get; set; }
+    public string? TestSecretKey { get; set; }
+    public string? LivePublicKey { get; set; }
+    public string? LiveSecretKey { get; set; }
+}
+
+public sealed class PayFastBillingOptions
+{
+    public string Mode { get; set; } = PaymentGatewayModes.Test;
+    public string? TestMerchantId { get; set; }
+    public string? TestMerchantKey { get; set; }
+    public string? TestPassphrase { get; set; }
+    public string? LiveMerchantId { get; set; }
+    public string? LiveMerchantKey { get; set; }
+    public string? LivePassphrase { get; set; }
+}
+
 public sealed class PlatformBillingOptions
 {
     public const string SectionName = "PlatformBilling";
 
-    public string PublicBaseUrl { get; set; } = "http://localhost:4200";
+    public string PublicBaseUrl { get; set; } = "https://restrun.co.za";
     public bool AllowDemoCheckout { get; set; } = true;
 
+    public YocoBillingOptions Yoco { get; set; } = new();
+    public PayFastBillingOptions PayFast { get; set; } = new();
+
+    // Legacy flat keys kept as fallback for backwards compatibility
+    public string? YocoPublicKey { get; set; }
     public string? YocoSecretKey { get; set; }
     public string YocoApiBaseUrl { get; set; } = "https://payments.yoco.com";
 
     public string? PayFastMerchantId { get; set; }
     public string? PayFastMerchantKey { get; set; }
     public string? PayFastPassphrase { get; set; }
-    public bool PayFastSandbox { get; set; } = true;
+    public bool? PayFastSandbox { get; set; }
 }
+
+public sealed record YocoGatewayStatusDto(
+    string ActiveMode,
+    bool ActiveModeConfigured,
+    bool TestConfigured,
+    bool LiveConfigured,
+    string? TestPublicKeyPreview,
+    string? TestSecretKeyPreview,
+    string? LivePublicKeyPreview,
+    string? LiveSecretKeyPreview);
+
+public sealed record PayFastGatewayStatusDto(
+    string ActiveMode,
+    bool ActiveModeConfigured,
+    bool TestConfigured,
+    bool LiveConfigured,
+    string? TestMerchantIdPreview,
+    string? LiveMerchantIdPreview);
+
+public sealed record PaymentGatewaysStatusDto(
+    YocoGatewayStatusDto Yoco,
+    PayFastGatewayStatusDto PayFast,
+    bool AllowDemoCheckout);
 
 public sealed record SubscriptionQuoteResult(
     decimal PlanAmount,
