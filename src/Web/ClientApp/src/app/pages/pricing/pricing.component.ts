@@ -9,21 +9,20 @@ interface FeatureMeta {
 }
 
 const FEATURE_CATALOG: Record<string, FeatureMeta> = {
-  'core.pos': { label: 'POS Terminal & Checkout', detail: 'Dine-in, takeaway, split payments & thermal printing' },
+  'core.pos': { label: 'POS Terminal & Checkout', detail: 'Counter ordering, split payments & thermal printing' },
   'core.menu': { label: 'Menu & Modifiers', detail: 'Categories, variants, combos & scheduled availability' },
-  'core.tables': { label: 'Table Floor Management', detail: 'Live occupied/available status & table order tracking' },
-  'core.reports': { label: 'Sales & Day-Closure Reports', detail: 'Executive dashboard, item velocity & cash-up closures' },
-  'module.kds': { label: 'Kitchen Display System (KDS)', detail: 'Live Kanban tickets, prep timers & kitchen forecast' },
-  'module.qr_ordering': { label: 'QR Ordering & TV Menu Boards', detail: 'Table QR ordering, customer portal & live TV displays' },
+  'core.reports': { label: 'Sales Reports', detail: 'Executive dashboard, daily sales & item velocity' },
+  'module.kds': { label: 'Kitchen Display (KDS) & Tables', detail: 'Live Kanban tickets, prep timers, forecast & dine-in floor tables' },
+  'module.qr_ordering': { label: 'Online Ordering, Customers & Map', detail: 'QR & web ordering, customers directory, feedback, location heatmap & TV boards' },
   'module.inventory': { label: 'Inventory & Purchasing', detail: 'Stock tracking, stock counts, suppliers & purchase orders' },
-  'module.accounting': { label: 'Double-Entry Accounting', detail: 'Chart of accounts, journals, banks, trial balance & P&L' },
+  'module.accounting': { label: 'Accounting, Financial Reports & Day Closure', detail: 'Chart of accounts, journals, banks, trial balance, revenue P&L & day closure' },
   'module.driver_deliveries': { label: 'In-House Driver Deliveries', detail: 'Assign own drivers and track delivery fulfillment' },
   'payment.yoco': { label: 'Yoco Online Payments', detail: 'Accept card payments into your business Yoco account' },
   'payment.payfast': { label: 'PayFast + Saved Cards', detail: 'Instant EFT, cards & tokenized returning-customer checkout' },
   'integration.uber_eats': { label: 'Uber Eats Integration', detail: 'Auto menu/stock sync & live orders straight to POS/KDS' },
   'integration.uber_direct': { label: 'Uber Direct Couriers', detail: 'On-demand courier dispatch for direct online orders' },
-  'mobile.android': { label: 'Branded Android App', detail: 'Your own Google Play ordering app + push notifications' },
-  'mobile.ios': { label: 'Branded iOS App', detail: 'Your own Apple App Store ordering app + push notifications' }
+  'mobile.android': { label: 'Branded Android App & Notifications', detail: 'Your own Google Play ordering app + customer push notifications' },
+  'mobile.ios': { label: 'Branded iOS App & Notifications', detail: 'Your own Apple App Store ordering app + customer push notifications' }
 };
 
 const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {

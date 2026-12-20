@@ -31,7 +31,6 @@ public static class SubscriptionFeatures
     [
         CorePos,
         CoreMenu,
-        CoreTables,
         CoreReports
     ];
 }
