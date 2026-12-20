@@ -1,4 +1,5 @@
-﻿using RestRunPlatform.Domain.Constants;
+﻿using System.Security.Claims;
+using RestRunPlatform.Domain.Constants;
 using RestRunPlatform.Domain.Entities;
 using RestRunPlatform.Domain.ValueObjects;
 using RestRunPlatform.Infrastructure.Identity;
@@ -90,23 +91,26 @@ public class ApplicationDbContextInitialiser
 
     public async Task TrySeedAsync()
     {
-        // Default roles
-        var administratorRole = new IdentityRole(Roles.Administrator);
-
-        if (_roleManager.Roles.All(r => r.Name != administratorRole.Name))
-        {
-            await _roleManager.CreateAsync(administratorRole);
-        }
+        // Default roles & permission claims
+        var administratorRole = await EnsureRoleAsync(Roles.Administrator, Permissions.AllPermissions, syncAllMissing: true);
+        await EnsureRoleAsync(Roles.BillingManager, Permissions.BillingManagerDefaults, syncAllMissing: false);
+        await EnsureRoleAsync(Roles.Support, Permissions.SupportDefaults, syncAllMissing: false);
 
         // Default users
-        var administrator = new ApplicationUser { UserName = "administrator@localhost", Email = "administrator@localhost" };
+        var administrator = new ApplicationUser
+        {
+            UserName = "administrator@localhost",
+            Email = "administrator@localhost",
+            FullName = "System Administrator",
+            EmailConfirmed = true
+        };
 
         if (_userManager.Users.All(u => u.UserName != administrator.UserName))
         {
             await _userManager.CreateAsync(administrator, "Administrator1!");
             if (!string.IsNullOrWhiteSpace(administratorRole.Name))
             {
-                await _userManager.AddToRolesAsync(administrator, new [] { administratorRole.Name });
+                await _userManager.AddToRolesAsync(administrator, new[] { administratorRole.Name });
             }
         }
 
@@ -235,5 +239,34 @@ public class ApplicationDbContextInitialiser
             _context.ClientSubscriptions.Add(demoTenant);
             await _context.SaveChangesAsync();
         }
+    }
+
+    private async Task<IdentityRole> EnsureRoleAsync(string roleName, IEnumerable<string> defaultPermissions, bool syncAllMissing)
+    {
+        var role = await _roleManager.FindByNameAsync(roleName);
+        var isNew = role is null;
+        if (role is null)
+        {
+            role = new IdentityRole(roleName);
+            await _roleManager.CreateAsync(role);
+        }
+
+        var existingClaims = (await _roleManager.GetClaimsAsync(role))
+            .Where(c => c.Type == "permission")
+            .Select(c => c.Value)
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (isNew || syncAllMissing || existingClaims.Count == 0)
+        {
+            foreach (var permission in defaultPermissions)
+            {
+                if (!existingClaims.Contains(permission))
+                {
+                    await _roleManager.AddClaimAsync(role, new Claim("permission", permission));
+                }
+            }
+        }
+
+        return role;
     }
 }

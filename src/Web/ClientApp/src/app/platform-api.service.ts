@@ -146,6 +146,38 @@ export interface PaymentGatewaysStatus {
   allowDemoCheckout: boolean;
 }
 
+export interface UserManagementItem {
+  id: string;
+  userName: string;
+  email: string;
+  fullName: string;
+  emailConfirmed: boolean;
+  isActive: boolean;
+  roles: string[];
+}
+
+export interface RoleItem {
+  id: string;
+  name: string;
+  normalizedName: string;
+  permissionCount: number;
+  permissions: string[];
+  isBuiltIn: boolean;
+}
+
+export interface PermissionDef {
+  value: string;
+  label: string;
+  description: string;
+}
+
+export interface PermissionModule {
+  key: string;
+  name: string;
+  description: string;
+  permissions: PermissionDef[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlatformApiService {
   constructor(private http: HttpClient) {}
@@ -241,6 +273,56 @@ export class PlatformApiService {
 
   updatePaymentGateways(payload: { yocoMode?: 'Test' | 'Live'; payFastMode?: 'Test' | 'Live' }): Observable<PaymentGatewaysStatus> {
     return this.http.put<PaymentGatewaysStatus>('/api/admin/subscriptions/payment-gateways', payload);
+  }
+
+  // Users Management
+  getUsers(): Observable<UserManagementItem[]> {
+    return this.http.get<UserManagementItem[]>('/api/user-management');
+  }
+
+  createUser(payload: { userName: string; email: string; fullName: string; password: string; role: string }): Observable<UserManagementItem> {
+    return this.http.post<UserManagementItem>('/api/user-management', payload);
+  }
+
+  updateUser(id: string, payload: { fullName?: string; email?: string; role?: string }): Observable<void> {
+    return this.http.put<void>(`/api/user-management/${encodeURIComponent(id)}`, payload);
+  }
+
+  deleteUser(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/user-management/${encodeURIComponent(id)}`);
+  }
+
+  resetUserPassword(id: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`/api/user-management/${encodeURIComponent(id)}/reset-password`, { newPassword });
+  }
+
+  toggleUserActive(id: string): Observable<void> {
+    return this.http.put<void>(`/api/user-management/${encodeURIComponent(id)}/toggle-active`, {});
+  }
+
+  // Roles & Permissions Management
+  getRoles(): Observable<RoleItem[]> {
+    return this.http.get<RoleItem[]>('/api/roles');
+  }
+
+  createRole(payload: { name: string; permissions: string[] }): Observable<RoleItem> {
+    return this.http.post<RoleItem>('/api/roles', payload);
+  }
+
+  updateRole(id: string, name: string): Observable<void> {
+    return this.http.put<void>(`/api/roles/${encodeURIComponent(id)}`, { name });
+  }
+
+  deleteRole(id: string): Observable<void> {
+    return this.http.delete<void>(`/api/roles/${encodeURIComponent(id)}`);
+  }
+
+  updateRolePermissions(id: string, permissions: string[]): Observable<void> {
+    return this.http.put<void>(`/api/roles/${encodeURIComponent(id)}/permissions`, { permissions });
+  }
+
+  getPermissionCatalog(): Observable<PermissionModule[]> {
+    return this.http.get<PermissionModule[]>('/api/roles/permissions');
   }
 
   submitPayFastForm(actionUrl: string, fields: Record<string, string>): void {

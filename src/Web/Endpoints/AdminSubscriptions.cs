@@ -73,14 +73,16 @@ public class AdminSubscriptions : IEndpointGroup
 
     public static void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.RequireAuthorization(policy => policy.RequireRole(Roles.Administrator));
+        groupBuilder.RequireAuthorization();
 
-        groupBuilder.MapGet("/", GetAll);
-        groupBuilder.MapPost("/", Create);
-        groupBuilder.MapPut("/{id:int}", Update);
-        groupBuilder.MapGet("/{id:int}/provisioning", GetProvisioningSnippet);
-        groupBuilder.MapGet("/payment-gateways", GetPaymentGateways);
-        groupBuilder.MapPut("/payment-gateways", UpdatePaymentGateways);
+        groupBuilder.MapGet("/", GetAll).RequireAuthorization(Permissions.SubscriptionsView);
+        groupBuilder.MapPost("/", Create).RequireAuthorization(Permissions.SubscriptionsCreate);
+        groupBuilder.MapPut("/{id:int}", Update).RequireAuthorization(Permissions.SubscriptionsEdit);
+        groupBuilder.MapGet("/{id:int}/provisioning", GetProvisioningSnippet).RequireAuthorization(Permissions.SubscriptionsView);
+        groupBuilder.MapGet("/payment-gateways", GetPaymentGateways)
+            .RequireAuthorization($"{Permissions.SettingsView}|{Permissions.SettingsPaymentGateways}");
+        groupBuilder.MapPut("/payment-gateways", UpdatePaymentGateways)
+            .RequireAuthorization(Permissions.SettingsPaymentGateways);
     }
 
     public static async Task<Ok<List<AdminSubscriptionDto>>> GetAll(

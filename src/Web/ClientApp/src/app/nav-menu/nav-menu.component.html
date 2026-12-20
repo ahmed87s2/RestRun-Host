@@ -17,7 +17,15 @@
         <a [routerLink]="['/pricing']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Pricing</a>
         <a [routerLink]="['/subscribe']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscribe</a>
         @if (isAuthenticated$ | async) {
-          <a [routerLink]="['/admin/subscriptions']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Admin</a>
+          @if (authService.hasPermission('Subscriptions.View')) {
+            <a [routerLink]="['/admin/subscriptions']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscriptions</a>
+          }
+          @if (authService.hasAnyPermission('Users.View', 'Roles.View')) {
+            <a [routerLink]="['/admin/users']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Users &amp; Roles</a>
+          }
+          @if (authService.hasAnyPermission('Settings.View', 'Settings.PaymentGateways')) {
+            <a [routerLink]="['/admin/settings']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Settings</a>
+          }
         }
       </div>
 

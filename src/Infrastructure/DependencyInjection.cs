@@ -1,9 +1,11 @@
 ﻿using RestRunPlatform.Application.Common.Interfaces;
 using RestRunPlatform.Application.Common.Models;
+using RestRunPlatform.Domain.Constants;
 using RestRunPlatform.Infrastructure.Data;
 using RestRunPlatform.Infrastructure.Data.Interceptors;
 using RestRunPlatform.Infrastructure.Identity;
 using RestRunPlatform.Infrastructure.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -42,7 +44,17 @@ public static class DependencyInjection
             })
             .AddIdentityCookies();
 
-        builder.Services.AddAuthorizationBuilder();
+        var authBuilder = builder.Services.AddAuthorizationBuilder();
+        foreach (var permission in Permissions.AllPermissions)
+        {
+            authBuilder.AddPolicy(permission, policy => policy
+                .RequireAuthenticatedUser()
+                .RequireAssertion(context =>
+                    context.User.IsInRole(Roles.Administrator) ||
+                    context.User.HasClaim("permission", permission)));
+        }
+
+        builder.Services.AddSingleton<IAuthorizationPolicyProvider, AnyOfPermissionPolicyProvider>();
 
         builder.Services
             .AddIdentityCore<ApplicationUser>()
