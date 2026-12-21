@@ -1,21 +1,30 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
-import { PaymentGatewaysStatus, PlatformApiService } from '../../platform-api.service';
+import {
+  AdminAddon,
+  AdminFeatureDescriptor,
+  AdminPlan,
+  AdminUpsertAddonPayload,
+  AdminUpsertPlanPayload,
+  PaymentGatewaysStatus,
+  PlatformApiService
+} from '../../platform-api.service';
 import { AuthService } from '../../../api-authorization/auth.service';
 
-type SettingsSection = 'payments' | 'security';
+type SettingsSection = 'plans' | 'addons' | 'payments' | 'security';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule],
   selector: 'app-admin-settings',
   template: `
     <div class="st-wrap">
       <header class="st-page-head">
         <div>
           <h1>Platform Settings</h1>
-          <p class="muted">Configure isolated Yoco &amp; PayFast billing gateways and control-plane preferences.</p>
+          <p class="muted">Manage subscription plans, pricing, setup fees, included basic features, modular add-ons, and payment gateways.</p>
         </div>
       </header>
 
@@ -31,6 +40,26 @@ type SettingsSection = 'payments' | 'security';
           </div>
 
           <nav class="st-nav" aria-label="Settings sections">
+            <span class="st-nav-group-label">Subscription Catalog</span>
+            <button
+              type="button"
+              class="st-nav-item surface-btn"
+              [class.active]="activeSection() === 'plans'"
+              (click)="activeSection.set('plans')"
+            >
+              <span>Plans &amp; Pricing</span>
+              <span class="st-arrow">›</span>
+            </button>
+            <button
+              type="button"
+              class="st-nav-item surface-btn"
+              [class.active]="activeSection() === 'addons'"
+              (click)="activeSection.set('addons')"
+            >
+              <span>Modular Add-ons</span>
+              <span class="st-arrow">›</span>
+            </button>
+
             <span class="st-nav-group-label">Billing &amp; Payments</span>
             <button
               type="button"
@@ -64,6 +93,315 @@ type SettingsSection = 'payments' | 'security';
 
         <!-- Content -->
         <section class="st-content">
+          @if (activeSection() === 'plans') {
+            <article class="st-panel">
+              <header class="st-panel-head st-panel-head-row">
+                <div>
+                  <h2>Subscription Plans &amp; Fees</h2>
+                  <p class="muted">
+                    Control monthly/annual prices, one-time domain &amp; hosting setup fees, included branches, and which basic features are bundled in each plan. Changes take effect immediately on the Pricing &amp; Subscribe pages.
+                  </p>
+                </div>
+                @if (canEditCatalog) {
+                  <button type="button" class="primary-btn" (click)="openNewPlan()">+ New Plan</button>
+                }
+              </header>
+
+              @if (catalogMessage()) {
+                <div class="st-toast">{{ catalogMessage() }}</div>
+              }
+              @if (catalogError()) {
+                <p class="st-error">{{ catalogError() }}</p>
+              }
+
+              @if (loadingCatalog()) {
+                <p aria-busy="true">Loading subscription plans...</p>
+              } @else {
+                <div class="cat-grid">
+                  @for (p of plans(); track p.id) {
+                    <div class="cat-card" [class.inactive]="!p.isActive">
+                      <div class="cat-card-head">
+                        <div>
+                          <div class="cat-title-row">
+                            <h3>{{ p.name }}</h3>
+                            @if (p.isFeatured) { <span class="pill-featured">Featured</span> }
+                            @if (!p.isActive) { <span class="pill-inactive">Hidden</span> }
+                          </div>
+                          <small class="muted"><code>{{ p.slug }}</code> · Order #{{ p.displayOrder }} · {{ p.subscriptionCount }} subscriber(s)</small>
+                        </div>
+                        @if (canEditCatalog) {
+                          <div class="cat-actions">
+                            <button type="button" class="surface-btn small-btn" (click)="openEditPlan(p)">Edit</button>
+                            @if (p.subscriptionCount === 0) {
+                              <button type="button" class="surface-btn small-btn danger-btn" (click)="deletePlan(p)">Delete</button>
+                            }
+                          </div>
+                        }
+                      </div>
+
+                      <p class="cat-desc">{{ p.description }}</p>
+
+                      <div class="price-strip">
+                        <div>
+                          <small>Monthly</small>
+                          <strong>{{ p.currency }} {{ p.monthlyPrice | number:'1.2-2' }}</strong>
+                        </div>
+                        <div>
+                          <small>Annual</small>
+                          <strong>{{ p.currency }} {{ p.annualPrice | number:'1.2-2' }}</strong>
+                        </div>
+                        <div>
+                          <small>Domain &amp; Hosting Setup</small>
+                          <strong>{{ p.currency }} {{ p.domainHostingSetupFee | number:'1.2-2' }}</strong>
+                        </div>
+                        <div>
+                          <small>Branches</small>
+                          <strong>{{ p.defaultMaxBranches }} incl. (+{{ p.currency }} {{ p.extraBranchMonthlyPrice | number:'1.0-0' }}/mo)</strong>
+                        </div>
+                      </div>
+
+                      <div class="feat-pills">
+                        @for (fk of p.includedFeatures; track fk) {
+                          <span class="feat-pill">{{ featureLabel(fk) }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+
+              @if (editingPlan(); as ep) {
+                <div class="editor-box">
+                  <div class="editor-head">
+                    <h3>{{ ep.id === 0 ? 'Create Subscription Plan' : 'Edit Plan: ' + ep.name }}</h3>
+                    <button type="button" class="surface-btn small-btn" (click)="editingPlan.set(null)">Cancel</button>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <label>Plan Name
+                      <input [(ngModel)]="ep.name" placeholder="Starter POS" />
+                    </label>
+                    <label>Slug
+                      <input [(ngModel)]="ep.slug" placeholder="starter" />
+                    </label>
+                    <label>Currency
+                      <input [(ngModel)]="ep.currency" placeholder="ZAR" />
+                    </label>
+                  </div>
+
+                  <label>Description
+                    <input [(ngModel)]="ep.description" placeholder="Short description shown on the pricing card" />
+                  </label>
+
+                  <div class="form-grid-3">
+                    <label>Monthly Price
+                      <input type="number" min="0" step="1" [(ngModel)]="ep.monthlyPrice" />
+                    </label>
+                    <label>Annual Price
+                      <input type="number" min="0" step="1" [(ngModel)]="ep.annualPrice" />
+                    </label>
+                    <label>Domain &amp; Hosting Setup Fee (one-time)
+                      <input type="number" min="0" step="1" [(ngModel)]="ep.domainHostingSetupFee" />
+                    </label>
+                  </div>
+
+                  <div class="form-grid-4">
+                    <label>Included Branches
+                      <input type="number" min="1" step="1" [(ngModel)]="ep.defaultMaxBranches" />
+                    </label>
+                    <label>Extra Branch / Mo
+                      <input type="number" min="0" step="1" [(ngModel)]="ep.extraBranchMonthlyPrice" />
+                    </label>
+                    <label>Grace Period (days)
+                      <input type="number" min="0" step="1" [(ngModel)]="ep.gracePeriodDays" />
+                    </label>
+                    <label>Display Order
+                      <input type="number" step="1" [(ngModel)]="ep.displayOrder" />
+                    </label>
+                  </div>
+
+                  <div class="check-row">
+                    <label class="inline-check">
+                      <input type="checkbox" [(ngModel)]="ep.isActive" />
+                      <span>Active (visible on Pricing &amp; Subscribe)</span>
+                    </label>
+                    <label class="inline-check">
+                      <input type="checkbox" [(ngModel)]="ep.isFeatured" />
+                      <span>Featured ("Most Popular")</span>
+                    </label>
+                  </div>
+
+                  <div class="feature-matrix">
+                    <h4>Included Basic Features &amp; Modules</h4>
+                    <p class="muted small-note">Check every feature included in this plan at no extra add-on charge.</p>
+                    @for (grp of featureGroups(); track grp.category) {
+                      <div class="fm-group">
+                        <div class="fm-cat">{{ grp.category }}</div>
+                        <div class="fm-list">
+                          @for (f of grp.items; track f.key) {
+                            <label class="fm-item">
+                              <input
+                                type="checkbox"
+                                [checked]="isPlanFeatureSelected(f.key)"
+                                (change)="togglePlanFeature(f.key)"
+                              />
+                              <div>
+                                <strong>{{ f.name }}</strong>
+                                <small>{{ f.description }} (<code>{{ f.key }}</code>)</small>
+                              </div>
+                            </label>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="editor-footer">
+                    <button type="button" class="surface-btn" (click)="editingPlan.set(null)">Cancel</button>
+                    <button type="button" class="primary-btn" [disabled]="savingCatalog()" (click)="savePlan()">
+                      {{ savingCatalog() ? 'Saving...' : 'Save Plan' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </article>
+          }
+
+          @if (activeSection() === 'addons') {
+            <article class="st-panel">
+              <header class="st-panel-head st-panel-head-row">
+                <div>
+                  <h2>Modular Add-ons &amp; Setup Fees</h2>
+                  <p class="muted">
+                    Adjust monthly/annual pricing, one-time setup fees, descriptions, and availability for every add-on module.
+                  </p>
+                </div>
+                @if (canEditCatalog) {
+                  <button type="button" class="primary-btn" (click)="openNewAddon()">+ New Add-on</button>
+                }
+              </header>
+
+              @if (catalogMessage()) {
+                <div class="st-toast">{{ catalogMessage() }}</div>
+              }
+              @if (catalogError()) {
+                <p class="st-error">{{ catalogError() }}</p>
+              }
+
+              @if (loadingCatalog()) {
+                <p aria-busy="true">Loading add-ons...</p>
+              } @else {
+                <div class="addon-table-wrap">
+                  <table class="addon-table">
+                    <thead>
+                      <tr>
+                        <th>Add-on</th>
+                        <th>Category</th>
+                        <th>Monthly</th>
+                        <th>Annual</th>
+                        <th>One-Time Setup</th>
+                        <th>Status</th>
+                        @if (canEditCatalog) { <th></th> }
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (a of addons(); track a.id) {
+                        <tr [class.row-inactive]="!a.isActive">
+                          <td>
+                            <strong>{{ a.name }}</strong>
+                            <div class="muted small-cell"><code>{{ a.featureKey }}</code> · {{ a.description }}</div>
+                          </td>
+                          <td>{{ a.category }}</td>
+                          <td>{{ a.currency }} {{ a.monthlyPrice | number:'1.2-2' }}</td>
+                          <td>{{ a.currency }} {{ a.annualPrice | number:'1.2-2' }}</td>
+                          <td>{{ a.oneTimeSetupFee > 0 ? (a.currency + ' ' + (a.oneTimeSetupFee | number:'1.2-2')) : '—' }}</td>
+                          <td>
+                            <span [class]="a.isActive ? 'mode-badge live' : 'pill-inactive'">
+                              {{ a.isActive ? 'Active' : 'Hidden' }}
+                            </span>
+                          </td>
+                          @if (canEditCatalog) {
+                            <td class="cell-actions">
+                              <button type="button" class="surface-btn small-btn" (click)="openEditAddon(a)">Edit</button>
+                              <button type="button" class="surface-btn small-btn danger-btn" (click)="deleteAddon(a)">Delete</button>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+
+              @if (editingAddon(); as ea) {
+                <div class="editor-box">
+                  <div class="editor-head">
+                    <h3>{{ ea.id === 0 ? 'Create Add-on' : 'Edit Add-on: ' + ea.name }}</h3>
+                    <button type="button" class="surface-btn small-btn" (click)="editingAddon.set(null)">Cancel</button>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <label>Add-on Name
+                      <input [(ngModel)]="ea.name" placeholder="Kitchen Display (KDS) & Tables" />
+                    </label>
+                    <label>Feature Key
+                      <input [(ngModel)]="ea.featureKey" list="known-feature-keys" placeholder="module.kds" />
+                      <datalist id="known-feature-keys">
+                        @for (f of features(); track f.key) {
+                          <option [value]="f.key">{{ f.name }}</option>
+                        }
+                      </datalist>
+                    </label>
+                    <label>Category
+                      <select [(ngModel)]="ea.category">
+                        <option value="Operations">Operations</option>
+                        <option value="Payments">Payments</option>
+                        <option value="Integrations">Integrations</option>
+                        <option value="Mobile Apps">Mobile Apps</option>
+                      </select>
+                    </label>
+                  </div>
+
+                  <label>Description
+                    <input [(ngModel)]="ea.description" placeholder="Shown on the Pricing & Subscribe pages" />
+                  </label>
+
+                  <div class="form-grid-4">
+                    <label>Monthly Price
+                      <input type="number" min="0" step="1" [(ngModel)]="ea.monthlyPrice" />
+                    </label>
+                    <label>Annual Price
+                      <input type="number" min="0" step="1" [(ngModel)]="ea.annualPrice" />
+                    </label>
+                    <label>One-Time Setup Fee
+                      <input type="number" min="0" step="1" [(ngModel)]="ea.oneTimeSetupFee" />
+                    </label>
+                    <label>Display Order
+                      <input type="number" step="1" [(ngModel)]="ea.displayOrder" />
+                    </label>
+                  </div>
+
+                  <div class="form-grid-3">
+                    <label>Currency
+                      <input [(ngModel)]="ea.currency" placeholder="ZAR" />
+                    </label>
+                    <label class="inline-check align-end">
+                      <input type="checkbox" [(ngModel)]="ea.isActive" />
+                      <span>Active (visible on Pricing &amp; Subscribe)</span>
+                    </label>
+                  </div>
+
+                  <div class="editor-footer">
+                    <button type="button" class="surface-btn" (click)="editingAddon.set(null)">Cancel</button>
+                    <button type="button" class="primary-btn" [disabled]="savingCatalog()" (click)="saveAddon()">
+                      {{ savingCatalog() ? 'Saving...' : 'Save Add-on' }}
+                    </button>
+                  </div>
+                </div>
+              }
+            </article>
+          }
+
           @if (activeSection() === 'payments') {
             <article class="st-panel">
               <header class="st-panel-head">
@@ -444,15 +782,130 @@ PlatformBilling__AllowDemoCheckout=false</code></pre>
     .info-card h4 { margin: 0 0 0.4rem; font-size: 0.98rem; }
     .info-card p { margin: 0 0 0.5rem; font-size: 0.86rem; }
     .small-btn { padding: 0.35rem 0.75rem; font-size: 0.83rem; margin: 0.25rem 0 0; }
+    .st-panel-head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .primary-btn {
+      padding: 0.55rem 1.05rem;
+      border-radius: 10px;
+      border: none;
+      background: linear-gradient(135deg, #f97316, #ea580c);
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      margin: 0;
+    }
+    .danger-btn { color: #dc2626 !important; border-color: rgba(220, 38, 38, 0.3) !important; }
+    .cat-grid { display: flex; flex-direction: column; gap: 1rem; }
+    .cat-card {
+      padding: 1.1rem;
+      border-radius: 12px;
+      border: 1px solid var(--restrun-border);
+      background: var(--pico-background-color);
+    }
+    .cat-card.inactive { opacity: 0.65; }
+    .cat-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .cat-title-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .cat-title-row h3 { margin: 0; font-size: 1.08rem; }
+    .cat-actions { display: flex; gap: 0.4rem; }
+    .cat-desc { margin: 0.5rem 0 0.75rem; font-size: 0.88rem; color: var(--pico-muted-color); }
+    .pill-featured {
+      font-size: 0.68rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 999px;
+      background: rgba(249, 115, 22, 0.16); color: #ea580c;
+    }
+    .pill-inactive {
+      font-size: 0.68rem; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 999px;
+      background: rgba(100, 116, 139, 0.16); color: #64748b;
+    }
+    .price-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.6rem;
+      padding: 0.7rem;
+      border-radius: 10px;
+      background: var(--restrun-surface);
+      border: 1px solid var(--restrun-border);
+      margin-bottom: 0.75rem;
+    }
+    @media (max-width: 720px) { .price-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .price-strip small { display: block; font-size: 0.74rem; color: var(--pico-muted-color); }
+    .price-strip strong { font-size: 0.9rem; }
+    .feat-pills { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .feat-pill {
+      font-size: 0.74rem; padding: 0.18rem 0.55rem; border-radius: 999px;
+      background: rgba(22, 163, 74, 0.1); color: #15803d; font-weight: 600;
+    }
+    .editor-box {
+      margin-top: 1.25rem;
+      padding: 1.25rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--restrun-orange);
+      background: var(--pico-background-color);
+    }
+    .editor-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; }
+    .editor-head h3 { margin: 0; font-size: 1.05rem; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+    .form-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+    @media (max-width: 720px) { .form-grid-3, .form-grid-4 { grid-template-columns: 1fr; } }
+    .check-row { display: flex; gap: 1.25rem; flex-wrap: wrap; margin: 0.5rem 0 1rem; }
+    .inline-check { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.88rem; cursor: pointer; margin: 0; }
+    .inline-check input { width: auto; margin: 0; }
+    .align-end { align-self: end; padding-bottom: 0.65rem; }
+    .feature-matrix { margin-top: 0.5rem; padding-top: 0.9rem; border-top: 1px solid var(--restrun-border); }
+    .feature-matrix h4 { margin: 0 0 0.25rem; font-size: 0.96rem; }
+    .fm-group { margin-top: 0.75rem; }
+    .fm-cat { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--restrun-orange); margin-bottom: 0.4rem; }
+    .fm-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem; }
+    @media (max-width: 720px) { .fm-list { grid-template-columns: 1fr; } }
+    .fm-item {
+      display: flex; align-items: flex-start; gap: 0.5rem;
+      padding: 0.5rem 0.65rem; border-radius: 8px;
+      border: 1px solid var(--restrun-border); cursor: pointer; margin: 0;
+    }
+    .fm-item input { width: auto; margin: 0.2rem 0 0; }
+    .fm-item strong { display: block; font-size: 0.84rem; }
+    .fm-item small { display: block; font-size: 0.74rem; color: var(--pico-muted-color); }
+    .editor-footer { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 1rem; }
+    .addon-table-wrap { overflow-x: auto; }
+    .addon-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .addon-table th, .addon-table td { padding: 0.6rem 0.55rem; border-bottom: 1px solid var(--restrun-border); text-align: left; vertical-align: top; }
+    .addon-table th { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--pico-muted-color); }
+    .row-inactive { opacity: 0.6; }
+    .small-cell { font-size: 0.76rem; margin-top: 0.15rem; }
+    .cell-actions { white-space: nowrap; display: flex; gap: 0.35rem; }
   `]
 })
 export class AdminSettingsComponent implements OnInit {
-  readonly activeSection = signal<SettingsSection>('payments');
+  readonly activeSection = signal<SettingsSection>('plans');
   readonly loading = signal(true);
   readonly gateways = signal<PaymentGatewaysStatus | null>(null);
   readonly savingGateway = signal(false);
   readonly gatewayMessage = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+
+  // Catalog management state
+  readonly loadingCatalog = signal(true);
+  readonly savingCatalog = signal(false);
+  readonly catalogMessage = signal<string | null>(null);
+  readonly catalogError = signal<string | null>(null);
+  readonly plans = signal<AdminPlan[]>([]);
+  readonly addons = signal<AdminAddon[]>([]);
+  readonly features = signal<AdminFeatureDescriptor[]>([]);
+  readonly editingPlan = signal<(AdminUpsertPlanPayload & { id: number }) | null>(null);
+  readonly editingAddon = signal<(AdminUpsertAddonPayload & { id: number }) | null>(null);
+
+  readonly featureGroups = computed(() => {
+    const order = ['Core', 'Operations', 'Payments', 'Integrations', 'Mobile Apps'];
+    const map = new Map<string, AdminFeatureDescriptor[]>();
+    for (const f of this.features()) {
+      const list = map.get(f.category) ?? [];
+      list.push(f);
+      map.set(f.category, list);
+    }
+    return order
+      .filter(c => map.has(c))
+      .map(category => ({ category, items: map.get(category)! }));
+  });
 
   constructor(private api: PlatformApiService, public auth: AuthService) {}
 
@@ -460,7 +913,12 @@ export class AdminSettingsComponent implements OnInit {
     return this.auth.hasPermission('Settings.PaymentGateways');
   }
 
+  get canEditCatalog(): boolean {
+    return this.auth.hasPermission('Settings.Edit');
+  }
+
   ngOnInit(): void {
+    this.loadCatalog();
     this.api.getPaymentGateways().subscribe({
       next: gw => {
         this.gateways.set(gw);
@@ -469,6 +927,194 @@ export class AdminSettingsComponent implements OnInit {
       error: () => {
         this.error.set('Unable to load payment gateway settings. Check your permissions.');
         this.loading.set(false);
+      }
+    });
+  }
+
+  loadCatalog(): void {
+    this.loadingCatalog.set(true);
+    this.api.getAdminCatalog().subscribe({
+      next: res => {
+        this.plans.set(res.plans);
+        this.addons.set(res.addons);
+        this.features.set(res.features);
+        this.loadingCatalog.set(false);
+      },
+      error: () => {
+        this.catalogError.set('Unable to load subscription catalog.');
+        this.loadingCatalog.set(false);
+      }
+    });
+  }
+
+  featureLabel(key: string): string {
+    return this.features().find(f => f.key.toLowerCase() === key.toLowerCase())?.name ?? key;
+  }
+
+  openNewPlan(): void {
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    this.editingPlan.set({
+      id: 0,
+      name: '',
+      slug: '',
+      description: '',
+      monthlyPrice: 399,
+      annualPrice: 3990,
+      domainHostingSetupFee: 1500,
+      currency: 'ZAR',
+      includedFeatures: ['core.pos', 'core.menu', 'core.reports'],
+      defaultMaxBranches: 1,
+      extraBranchMonthlyPrice: 199,
+      gracePeriodDays: 5,
+      isFeatured: false,
+      isActive: true,
+      displayOrder: this.plans().length + 1
+    });
+  }
+
+  openEditPlan(p: AdminPlan): void {
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    this.editingPlan.set({
+      id: p.id,
+      name: p.name,
+      slug: p.slug,
+      description: p.description,
+      monthlyPrice: p.monthlyPrice,
+      annualPrice: p.annualPrice,
+      domainHostingSetupFee: p.domainHostingSetupFee,
+      currency: p.currency,
+      includedFeatures: [...p.includedFeatures],
+      defaultMaxBranches: p.defaultMaxBranches,
+      extraBranchMonthlyPrice: p.extraBranchMonthlyPrice,
+      gracePeriodDays: p.gracePeriodDays,
+      isFeatured: p.isFeatured,
+      isActive: p.isActive,
+      displayOrder: p.displayOrder
+    });
+  }
+
+  isPlanFeatureSelected(key: string): boolean {
+    const ep = this.editingPlan();
+    if (!ep) return false;
+    return ep.includedFeatures.some(k => k.toLowerCase() === key.toLowerCase());
+  }
+
+  togglePlanFeature(key: string): void {
+    const ep = this.editingPlan();
+    if (!ep) return;
+    const lower = key.toLowerCase();
+    const exists = ep.includedFeatures.some(k => k.toLowerCase() === lower);
+    ep.includedFeatures = exists
+      ? ep.includedFeatures.filter(k => k.toLowerCase() !== lower)
+      : [...ep.includedFeatures, key];
+  }
+
+  savePlan(): void {
+    const ep = this.editingPlan();
+    if (!ep) return;
+    this.savingCatalog.set(true);
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    const { id, ...payload } = ep;
+    const obs = id === 0 ? this.api.createPlan(payload) : this.api.updatePlan(id, payload);
+    obs.subscribe({
+      next: saved => {
+        this.savingCatalog.set(false);
+        this.editingPlan.set(null);
+        this.catalogMessage.set(`Saved plan "${saved.name}". Pricing & Subscribe pages updated immediately.`);
+        this.loadCatalog();
+      },
+      error: err => {
+        this.savingCatalog.set(false);
+        this.catalogError.set(typeof err?.error === 'string' ? err.error : 'Failed to save plan.');
+      }
+    });
+  }
+
+  deletePlan(p: AdminPlan): void {
+    if (!confirm(`Delete plan "${p.name}"?`)) return;
+    this.catalogError.set(null);
+    this.api.deletePlan(p.id).subscribe({
+      next: () => {
+        this.catalogMessage.set(`Deleted plan "${p.name}".`);
+        this.loadCatalog();
+      },
+      error: err => {
+        this.catalogError.set(typeof err?.error === 'string' ? err.error : 'Failed to delete plan.');
+      }
+    });
+  }
+
+  openNewAddon(): void {
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    this.editingAddon.set({
+      id: 0,
+      featureKey: '',
+      name: '',
+      category: 'Operations',
+      description: '',
+      monthlyPrice: 149,
+      annualPrice: 1490,
+      oneTimeSetupFee: 0,
+      currency: 'ZAR',
+      isActive: true,
+      displayOrder: this.addons().length + 1
+    });
+  }
+
+  openEditAddon(a: AdminAddon): void {
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    this.editingAddon.set({
+      id: a.id,
+      featureKey: a.featureKey,
+      name: a.name,
+      category: a.category,
+      description: a.description,
+      monthlyPrice: a.monthlyPrice,
+      annualPrice: a.annualPrice,
+      oneTimeSetupFee: a.oneTimeSetupFee,
+      currency: a.currency,
+      isActive: a.isActive,
+      displayOrder: a.displayOrder
+    });
+  }
+
+  saveAddon(): void {
+    const ea = this.editingAddon();
+    if (!ea) return;
+    this.savingCatalog.set(true);
+    this.catalogError.set(null);
+    this.catalogMessage.set(null);
+    const { id, ...payload } = ea;
+    const obs = id === 0 ? this.api.createAddon(payload) : this.api.updateAddon(id, payload);
+    obs.subscribe({
+      next: saved => {
+        this.savingCatalog.set(false);
+        this.editingAddon.set(null);
+        this.catalogMessage.set(`Saved add-on "${saved.name}". Pricing & Subscribe pages updated immediately.`);
+        this.loadCatalog();
+      },
+      error: err => {
+        this.savingCatalog.set(false);
+        this.catalogError.set(typeof err?.error === 'string' ? err.error : 'Failed to save add-on.');
+      }
+    });
+  }
+
+  deleteAddon(a: AdminAddon): void {
+    if (!confirm(`Delete add-on "${a.name}"?`)) return;
+    this.catalogError.set(null);
+    this.api.deleteAddon(a.id).subscribe({
+      next: () => {
+        this.catalogMessage.set(`Deleted add-on "${a.name}".`);
+        this.loadCatalog();
+      },
+      error: err => {
+        this.catalogError.set(typeof err?.error === 'string' ? err.error : 'Failed to delete add-on.');
       }
     });
   }

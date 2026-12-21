@@ -264,21 +264,21 @@ public class ApplicationDbContextInitialiser
             }
         }
 
-        // Keep add-on labels & descriptions aligned with the bundled module scope
+        // Upgrade legacy default add-on labels once without overwriting admin-edited labels
         var addons = await _context.SubscriptionAddons.ToListAsync();
-        var updatedDescriptions = new Dictionary<string, (string Name, string Description)>(StringComparer.OrdinalIgnoreCase)
+        var updatedDescriptions = new Dictionary<string, (string LegacyName, string Name, string Description)>(StringComparer.OrdinalIgnoreCase)
         {
-            [SubscriptionFeatures.ModuleKds] = ("Kitchen Display (KDS) & Tables", "Real-time Kanban kitchen display, prep timers, forecast screens, and dine-in table management."),
-            [SubscriptionFeatures.ModuleQrOrdering] = ("QR & Online Ordering + Customers & Map", "Table QR self-ordering, public customer portal, customers directory, feedback, customer locations map, and TV menu boards."),
-            [SubscriptionFeatures.ModuleAccounting] = ("Accounting, Financial Reports & Day Closure", "Chart of accounts, journals, bank reconciliation, trial balance, financial revenue reports, and day closure."),
-            [SubscriptionFeatures.MobileAndroid] = ("Branded Android App & Notifications", "Your own business Android app on Google Play with customer push notifications and live tracking."),
-            [SubscriptionFeatures.MobileIos] = ("Branded iOS App & Notifications", "Your own business iOS app on the Apple App Store with customer push notifications and Apple Pay ready.")
+            [SubscriptionFeatures.ModuleKds] = ("Kitchen Display (KDS)", "Kitchen Display (KDS) & Tables", "Real-time Kanban kitchen display, prep timers, forecast screens, and dine-in table management."),
+            [SubscriptionFeatures.ModuleQrOrdering] = ("QR & Online Ordering", "QR & Online Ordering + Customers & Map", "Table QR self-ordering, public customer portal, customers directory, feedback, customer locations map, and TV menu boards."),
+            [SubscriptionFeatures.ModuleAccounting] = ("Accounting & General Ledger", "Accounting, Financial Reports & Day Closure", "Chart of accounts, journals, bank reconciliation, trial balance, financial revenue reports, and day closure."),
+            [SubscriptionFeatures.MobileAndroid] = ("Branded Android App", "Branded Android App & Notifications", "Your own business Android app on Google Play with customer push notifications and live tracking."),
+            [SubscriptionFeatures.MobileIos] = ("Branded iOS App", "Branded iOS App & Notifications", "Your own business iOS app on the Apple App Store with customer push notifications and Apple Pay ready.")
         };
 
         foreach (var addon in addons)
         {
             if (updatedDescriptions.TryGetValue(addon.FeatureKey, out var spec)
-                && (addon.Name != spec.Name || addon.Description != spec.Description))
+                && string.Equals(addon.Name, spec.LegacyName, StringComparison.OrdinalIgnoreCase))
             {
                 addon.Name = spec.Name;
                 addon.Description = spec.Description;

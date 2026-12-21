@@ -30,6 +30,82 @@ export interface PublicAddon {
   currency: string;
 }
 
+export interface AdminFeatureDescriptor {
+  key: string;
+  name: string;
+  category: string;
+  description: string;
+}
+
+export interface AdminPlan {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  domainHostingSetupFee: number;
+  currency: string;
+  includedFeatures: string[];
+  defaultMaxBranches: number;
+  extraBranchMonthlyPrice: number;
+  gracePeriodDays: number;
+  isFeatured: boolean;
+  isActive: boolean;
+  displayOrder: number;
+  subscriptionCount: number;
+}
+
+export interface AdminAddon {
+  id: number;
+  featureKey: string;
+  name: string;
+  category: string;
+  description: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  oneTimeSetupFee: number;
+  currency: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+export interface AdminCatalogResponse {
+  plans: AdminPlan[];
+  addons: AdminAddon[];
+  features: AdminFeatureDescriptor[];
+}
+
+export interface AdminUpsertPlanPayload {
+  name: string;
+  slug: string;
+  description: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  domainHostingSetupFee: number;
+  currency: string;
+  includedFeatures: string[];
+  defaultMaxBranches: number;
+  extraBranchMonthlyPrice: number;
+  gracePeriodDays: number;
+  isFeatured: boolean;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+export interface AdminUpsertAddonPayload {
+  featureKey: string;
+  name: string;
+  category: string;
+  description: string;
+  monthlyPrice: number;
+  annualPrice: number;
+  oneTimeSetupFee: number;
+  currency: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
 export interface PublicCatalog {
   plans: PublicPlan[];
   addons: PublicAddon[];
@@ -299,6 +375,35 @@ export class PlatformApiService {
 
   toggleUserActive(id: string): Observable<void> {
     return this.http.put<void>(`/api/user-management/${encodeURIComponent(id)}/toggle-active`, {});
+  }
+
+  // Admin Catalog (Plans, Pricing & Add-ons)
+  getAdminCatalog(): Observable<AdminCatalogResponse> {
+    return this.http.get<AdminCatalogResponse>('/api/admin/catalog');
+  }
+
+  createPlan(payload: AdminUpsertPlanPayload): Observable<AdminPlan> {
+    return this.http.post<AdminPlan>('/api/admin/catalog/plans', payload);
+  }
+
+  updatePlan(id: number, payload: AdminUpsertPlanPayload): Observable<AdminPlan> {
+    return this.http.put<AdminPlan>(`/api/admin/catalog/plans/${id}`, payload);
+  }
+
+  deletePlan(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/catalog/plans/${id}`);
+  }
+
+  createAddon(payload: AdminUpsertAddonPayload): Observable<AdminAddon> {
+    return this.http.post<AdminAddon>('/api/admin/catalog/addons', payload);
+  }
+
+  updateAddon(id: number, payload: AdminUpsertAddonPayload): Observable<AdminAddon> {
+    return this.http.put<AdminAddon>(`/api/admin/catalog/addons/${id}`, payload);
+  }
+
+  deleteAddon(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/admin/catalog/addons/${id}`);
   }
 
   // Roles & Permissions Management
