@@ -14,9 +14,14 @@ export class AuthorizeInterceptor implements HttpInterceptor {
     const authReq = req.clone({ withCredentials: true });
     return next.handle(authReq).pipe(
       catchError(error => {
+        const url = error instanceof HttpErrorResponse ? (error.url ?? '') : '';
+        const isPassiveAuthCheck = url.includes('/api/Users/me') || url.includes('/manage/info');
+        const isProtectedRoute = window.location.pathname.startsWith('/admin');
+
         if (error instanceof HttpErrorResponse
           && error.status === 401
-          && !error.url?.includes('/manage/info')
+          && !isPassiveAuthCheck
+          && isProtectedRoute
           && !this.router.url.startsWith('/login')) {
           this.router.navigate(['/login'], { queryParams: { returnUrl: window.location.pathname } });
         }
