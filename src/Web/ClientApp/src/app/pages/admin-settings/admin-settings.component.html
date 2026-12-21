@@ -1,0 +1,978 @@
+<div class="st-wrap">
+  <header class="st-page-head">
+    <div>
+      <h1>Platform Settings</h1>
+      <p class="muted">Design your pricing tiers, toggle bundled features live, configure modular add-ons, and manage payment gateways.</p>
+    </div>
+    <a routerLink="/pricing" target="_blank" class="surface-btn preview-link-btn">
+      Preview Public Pricing ↗
+    </a>
+  </header>
+
+  <div class="st-layout">
+    <!-- Sidebar -->
+    <aside class="st-sidebar">
+      <div class="st-sidebar-brand">
+        <div class="st-sidebar-icon" aria-hidden="true">⚙</div>
+        <div>
+          <div class="st-sidebar-title">Control Plane</div>
+          <div class="st-sidebar-sub">RestRun-Host settings</div>
+        </div>
+      </div>
+
+      <nav class="st-nav" aria-label="Settings sections">
+        <span class="st-nav-group-label">Pricing Studio</span>
+        <button
+          type="button"
+          class="st-nav-item surface-btn"
+          [class.active]="activeSection() === 'plans'"
+          (click)="activeSection.set('plans')"
+        >
+          <span>Plans &amp; Pricing</span>
+          <span class="st-count">{{ activePlansCount() }}/{{ plans().length }}</span>
+        </button>
+        <button
+          type="button"
+          class="st-nav-item surface-btn"
+          [class.active]="activeSection() === 'addons'"
+          (click)="activeSection.set('addons')"
+        >
+          <span>Modular Add-ons</span>
+          <span class="st-count">{{ activeAddonsCount() }}/{{ addons().length }}</span>
+        </button>
+
+        <span class="st-nav-group-label">Billing &amp; Payments</span>
+        <button
+          type="button"
+          class="st-nav-item surface-btn"
+          [class.active]="activeSection() === 'payments'"
+          (click)="activeSection.set('payments')"
+        >
+          <span>Payment Gateways</span>
+          <span class="st-arrow">›</span>
+        </button>
+
+        <span class="st-nav-group-label">Platform &amp; Access</span>
+        <button
+          type="button"
+          class="st-nav-item surface-btn"
+          [class.active]="activeSection() === 'security'"
+          (click)="activeSection.set('security')"
+        >
+          <span>Security &amp; Licensing</span>
+          <span class="st-arrow">›</span>
+        </button>
+
+        @if (auth.hasAnyPermission('Users.View', 'Roles.View')) {
+          <a routerLink="/admin/users" class="st-nav-link">
+            <span>Users, Roles &amp; Permissions</span>
+            <span class="st-arrow">↗</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <section class="st-content">
+      <!-- ==================== PLANS & PRICING STUDIO ==================== -->
+      @if (activeSection() === 'plans') {
+        <article class="st-panel">
+          <header class="studio-head">
+            <div>
+              <span class="studio-kicker">Pricing Studio</span>
+              <h2>Subscription Plans &amp; Fees</h2>
+              <p class="muted">
+                Preview your plans as customers see them, toggle bundled features directly in the matrix, or customize fees in the live drawer.
+              </p>
+            </div>
+
+            <div class="studio-controls">
+              <div class="billing-switch" role="group" aria-label="Preview billing cycle">
+                <button
+                  type="button"
+                  [class.active]="previewCycle() === 'monthly'"
+                  (click)="previewCycle.set('monthly')"
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  [class.active]="previewCycle() === 'annual'"
+                  (click)="previewCycle.set('annual')"
+                >
+                  Annual
+                </button>
+              </div>
+              @if (canEditCatalog) {
+                <button type="button" class="primary-btn" (click)="openNewPlan()">+ New Plan</button>
+              }
+            </div>
+          </header>
+
+          <!-- Summary KPI Strip -->
+          <div class="kpi-strip">
+            <div class="kpi-item">
+              <span class="kpi-label">Active Plans</span>
+              <strong class="kpi-value">{{ activePlansCount() }} <small>/ {{ plans().length }}</small></strong>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Active Subscribers</span>
+              <strong class="kpi-value">{{ totalSubscribers() }}</strong>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Active Add-ons</span>
+              <strong class="kpi-value">{{ activeAddonsCount() }} <small>/ {{ addons().length }}</small></strong>
+            </div>
+            <div class="kpi-item">
+              <span class="kpi-label">Domain &amp; Hosting Setup</span>
+              <strong class="kpi-value">{{ setupFeeRangeLabel() }}</strong>
+            </div>
+          </div>
+
+          @if (catalogMessage()) {
+            <div class="st-toast">✓ {{ catalogMessage() }}</div>
+          }
+          @if (catalogError()) {
+            <p class="st-error">{{ catalogError() }}</p>
+          }
+
+          @if (loadingCatalog()) {
+            <p aria-busy="true">Loading subscription plans...</p>
+          } @else {
+            <!-- Visual Pricing Tier Cards -->
+            <div class="tier-grid">
+              @for (p of plans(); track p.id) {
+                <div class="tier-card" [class.featured]="p.isFeatured" [class.inactive]="!p.isActive">
+                  @if (p.isFeatured) {
+                    <div class="tier-ribbon">★ Most Popular</div>
+                  }
+
+                  <div class="tier-top">
+                    <div>
+                      <div class="tier-name-row">
+                        <h3>{{ p.name }}</h3>
+                        @if (!p.isActive) {
+                          <span class="pill-inactive">Hidden</span>
+                        }
+                      </div>
+                      <small class="muted"><code>{{ p.slug }}</code> · Order #{{ p.displayOrder }} · {{ p.subscriptionCount }} subscriber(s)</small>
+                    </div>
+
+                    @if (canEditCatalog) {
+                      <div class="tier-quick-toggles">
+                        <button
+                          type="button"
+                          class="icon-pill-btn"
+                          [class.starred]="p.isFeatured"
+                          [disabled]="busyId() === 'plan-' + p.id"
+                          [title]="p.isFeatured ? 'Remove Featured badge' : 'Mark as Featured (Most Popular)'"
+                          (click)="quickTogglePlanFlag(p, 'isFeatured')"
+                        >
+                          ★
+                        </button>
+                        <button
+                          type="button"
+                          class="switch-btn"
+                          [class.on]="p.isActive"
+                          [disabled]="busyId() === 'plan-' + p.id"
+                          [title]="p.isActive ? 'Visible on Pricing page — click to hide' : 'Hidden — click to publish'"
+                          (click)="quickTogglePlanFlag(p, 'isActive')"
+                        >
+                          <span class="switch-knob"></span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+
+                  <p class="tier-desc">{{ p.description }}</p>
+
+                  <!-- Hero Price Block -->
+                  <div class="tier-price-box">
+                    @if (previewCycle() === 'monthly') {
+                      <div class="tier-price-main">
+                        <span class="tier-currency">{{ p.currency }}</span>
+                        <span class="tier-amount">{{ p.monthlyPrice | number:'1.0-2' }}</span>
+                        <span class="tier-period">/mo</span>
+                      </div>
+                      <div class="tier-price-sub">
+                        Annual: <strong>{{ p.currency }} {{ p.annualPrice | number:'1.0-2' }}/yr</strong>
+                        @if (annualSavingsPct(p.monthlyPrice, p.annualPrice) > 0) {
+                          <span class="save-badge">Save {{ annualSavingsPct(p.monthlyPrice, p.annualPrice) }}%</span>
+                        }
+                      </div>
+                    } @else {
+                      <div class="tier-price-main">
+                        <span class="tier-currency">{{ p.currency }}</span>
+                        <span class="tier-amount">{{ p.annualPrice | number:'1.0-2' }}</span>
+                        <span class="tier-period">/yr</span>
+                      </div>
+                      <div class="tier-price-sub">
+                        ≈ {{ p.currency }} {{ (p.annualPrice / 12) | number:'1.0-0' }}/mo
+                        @if (annualSavingsPct(p.monthlyPrice, p.annualPrice) > 0) {
+                          <span class="save-badge">Save {{ annualSavingsPct(p.monthlyPrice, p.annualPrice) }}%</span>
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  <!-- Specs Row -->
+                  <div class="tier-specs">
+                    <div class="spec-chip">
+                      <span>Domain &amp; Hosting</span>
+                      <strong>{{ p.domainHostingSetupFee > 0 ? (p.currency + ' ' + (p.domainHostingSetupFee | number:'1.0-0') + ' once') : 'Free' }}</strong>
+                    </div>
+                    <div class="spec-chip">
+                      <span>Branches</span>
+                      <strong>{{ p.defaultMaxBranches }} incl. (+{{ p.currency }} {{ p.extraBranchMonthlyPrice | number:'1.0-0' }})</strong>
+                    </div>
+                    <div class="spec-chip">
+                      <span>Grace Period</span>
+                      <strong>{{ p.gracePeriodDays }} days</strong>
+                    </div>
+                  </div>
+
+                  <!-- Included features summary -->
+                  <div class="tier-features">
+                    <div class="tier-features-label">Included ({{ p.includedFeatures.length }})</div>
+                    <div class="feat-pills">
+                      @for (fk of p.includedFeatures; track fk) {
+                        <span class="feat-pill">✓ {{ featureLabel(fk) }}</span>
+                      }
+                    </div>
+                  </div>
+
+                  @if (canEditCatalog) {
+                    <div class="tier-actions">
+                      <button type="button" class="primary-soft-btn" (click)="openEditPlan(p)">
+                        Customize Plan
+                      </button>
+                      <button type="button" class="surface-btn small-btn" title="Duplicate plan" (click)="duplicatePlan(p)">
+                        Duplicate
+                      </button>
+                      @if (p.subscriptionCount === 0) {
+                        <button type="button" class="surface-btn small-btn danger-btn" (click)="deletePlan(p)">
+                          Delete
+                        </button>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Interactive Live Feature Comparison Matrix -->
+            <div class="matrix-section">
+              <div class="matrix-head">
+                <div>
+                  <h3>Interactive Feature Matrix</h3>
+                  <p class="muted small-note-inline">
+                    @if (canEditCatalog) {
+                      Click any cell to instantly include or remove a basic feature or module from a plan — no form needed.
+                    } @else {
+                      Overview of features bundled across all plans.
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <div class="matrix-wrap">
+                <table class="matrix-table">
+                  <thead>
+                    <tr>
+                      <th class="matrix-feat-col">Feature / Module</th>
+                      @for (p of plans(); track p.id) {
+                        <th class="matrix-plan-col" [class.featured-col]="p.isFeatured">
+                          <div class="matrix-plan-name">{{ p.name }}</div>
+                          <small class="muted">{{ p.currency }} {{ (previewCycle() === 'monthly' ? p.monthlyPrice : p.annualPrice) | number:'1.0-0' }}{{ previewCycle() === 'monthly' ? '/mo' : '/yr' }}</small>
+                        </th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (grp of featureGroups(); track grp.category) {
+                      <tr class="matrix-cat-row">
+                        <td [attr.colspan]="plans().length + 1">{{ grp.category }}</td>
+                      </tr>
+                      @for (f of grp.items; track f.key) {
+                        <tr>
+                          <td class="matrix-feat-cell">
+                            <strong>{{ f.name }}</strong>
+                            <small class="muted">{{ f.description }}</small>
+                          </td>
+                          @for (p of plans(); track p.id) {
+                            <td class="matrix-check-cell" [class.featured-col]="p.isFeatured">
+                              <button
+                                type="button"
+                                class="matrix-toggle-btn"
+                                [class.included]="planHasFeature(p, f.key)"
+                                [disabled]="!canEditCatalog || busyId() === 'matrix-' + p.id + '-' + f.key"
+                                [title]="planHasFeature(p, f.key) ? 'Included in ' + p.name + ' (click to remove)' : 'Not included in ' + p.name + ' (click to include)'"
+                                (click)="quickToggleMatrixFeature(p, f.key)"
+                              >
+                                @if (busyId() === 'matrix-' + p.id + '-' + f.key) {
+                                  …
+                                } @else if (planHasFeature(p, f.key)) {
+                                  ✓
+                                } @else {
+                                  +
+                                }
+                              </button>
+                            </td>
+                          }
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+        </article>
+      }
+
+      <!-- ==================== MODULAR ADD-ONS STUDIO ==================== -->
+      @if (activeSection() === 'addons') {
+        <article class="st-panel">
+          <header class="studio-head">
+            <div>
+              <span class="studio-kicker">Add-on Marketplace</span>
+              <h2>Modular Add-ons &amp; Setup Fees</h2>
+              <p class="muted">
+                Control pricing, one-time setup fees, and visibility for every optional module businesses can attach to their subscription.
+              </p>
+            </div>
+            <div class="studio-controls">
+              <div class="billing-switch" role="group" aria-label="Preview add-on billing cycle">
+                <button
+                  type="button"
+                  [class.active]="previewCycle() === 'monthly'"
+                  (click)="previewCycle.set('monthly')"
+                >
+                  Monthly
+                </button>
+                <button
+                  type="button"
+                  [class.active]="previewCycle() === 'annual'"
+                  (click)="previewCycle.set('annual')"
+                >
+                  Annual
+                </button>
+              </div>
+              @if (canEditCatalog) {
+                <button type="button" class="primary-btn" (click)="openNewAddon()">+ New Add-on</button>
+              }
+            </div>
+          </header>
+
+          @if (catalogMessage()) {
+            <div class="st-toast">✓ {{ catalogMessage() }}</div>
+          }
+          @if (catalogError()) {
+            <p class="st-error">{{ catalogError() }}</p>
+          }
+
+          <!-- Category Filter Pills & Search -->
+          <div class="addon-toolbar">
+            <div class="cat-pills" role="tablist" aria-label="Filter add-ons by category">
+              @for (cat of addonCategories(); track cat) {
+                <button
+                  type="button"
+                  class="cat-filter-pill"
+                  [class.active]="addonCategoryFilter() === cat"
+                  (click)="addonCategoryFilter.set(cat)"
+                >
+                  {{ cat }}
+                  <span class="cat-pill-count">{{ addonCategoryCount(cat) }}</span>
+                </button>
+              }
+            </div>
+            <input
+              type="search"
+              class="addon-search"
+              placeholder="Search add-ons or feature keys..."
+              [ngModel]="addonSearch()"
+              (ngModelChange)="addonSearch.set($event)"
+            />
+          </div>
+
+          @if (loadingCatalog()) {
+            <p aria-busy="true">Loading add-ons...</p>
+          } @else {
+            @if (filteredAddons().length === 0) {
+              <div class="empty-state">
+                <p class="muted">No add-ons match your current filter.</p>
+              </div>
+            } @else {
+              <div class="addon-card-grid">
+                @for (a of filteredAddons(); track a.id) {
+                  <div class="addon-card" [class.inactive]="!a.isActive">
+                    <div class="addon-card-top">
+                      <span class="addon-cat-badge" [attr.data-cat]="a.category">
+                        {{ categoryIcon(a.category) }} {{ a.category }}
+                      </span>
+                      @if (canEditCatalog) {
+                        <button
+                          type="button"
+                          class="switch-btn"
+                          [class.on]="a.isActive"
+                          [disabled]="busyId() === 'addon-' + a.id"
+                          [title]="a.isActive ? 'Active on Pricing page — click to hide' : 'Hidden — click to activate'"
+                          (click)="quickToggleAddonActive(a)"
+                        >
+                          <span class="switch-knob"></span>
+                        </button>
+                      }
+                    </div>
+
+                    <h3 class="addon-name">{{ a.name }}</h3>
+                    <p class="addon-desc">{{ a.description }}</p>
+
+                    <div class="addon-price-row">
+                      <div class="addon-price-main">
+                        @if (previewCycle() === 'monthly') {
+                          <strong>{{ a.currency }} {{ a.monthlyPrice | number:'1.0-2' }}</strong>
+                          <span>/mo</span>
+                        } @else {
+                          <strong>{{ a.currency }} {{ a.annualPrice | number:'1.0-2' }}</strong>
+                          <span>/yr</span>
+                        }
+                      </div>
+                      @if (a.oneTimeSetupFee > 0) {
+                        <span class="setup-chip">+ {{ a.currency }} {{ a.oneTimeSetupFee | number:'1.0-0' }} setup</span>
+                      }
+                    </div>
+
+                    <div class="addon-meta-row">
+                      <code>{{ a.featureKey }}</code>
+                      @if (plansBundlingFeature(a.featureKey).length > 0) {
+                        <span class="bundled-hint">
+                          Bundled in: <strong>{{ plansBundlingFeature(a.featureKey).join(', ') }}</strong>
+                        </span>
+                      }
+                    </div>
+
+                    @if (canEditCatalog) {
+                      <div class="addon-card-actions">
+                        <button type="button" class="primary-soft-btn" (click)="openEditAddon(a)">Edit Add-on</button>
+                        <button type="button" class="surface-btn small-btn danger-btn" (click)="deleteAddon(a)">Delete</button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </article>
+      }
+
+      <!-- ==================== PAYMENT GATEWAYS ==================== -->
+      @if (activeSection() === 'payments') {
+        <article class="st-panel">
+          <header class="st-panel-head">
+            <div>
+              <h2>Payment Gateways</h2>
+              <p class="muted">
+                Yoco and PayFast configurations are completely isolated. Toggle each gateway independently between Test and Live keys without restarting the server.
+              </p>
+            </div>
+          </header>
+
+          @if (loading()) {
+            <p aria-busy="true">Loading payment gateway configuration...</p>
+          } @else if (error()) {
+            <p class="st-error">{{ error() }}</p>
+          } @else if (gateways(); as gw) {
+            @if (gatewayMessage()) {
+              <div class="st-toast">✓ {{ gatewayMessage() }}</div>
+            }
+
+            <div class="gw-grid">
+              <!-- YOCO -->
+              <div class="gw-card">
+                <div class="gw-card-head">
+                  <div>
+                    <span class="gw-kicker">Isolated Gateway · Yoco</span>
+                    <h3>Yoco Checkout</h3>
+                  </div>
+                  <span class="mode-badge" [class.live]="gw.yoco.activeMode === 'Live'" [class.test]="gw.yoco.activeMode === 'Test'">
+                    {{ gw.yoco.activeMode === 'Live' ? 'LIVE KEYS' : 'TEST KEYS' }}
+                  </span>
+                </div>
+
+                <div class="mode-toggle" role="group" aria-label="Yoco mode toggle">
+                  <button
+                    type="button"
+                    class="surface-btn toggle-opt"
+                    [class.active]="gw.yoco.activeMode === 'Test'"
+                    [disabled]="savingGateway() || !canEditGateways"
+                    (click)="setYocoMode('Test')"
+                  >
+                    Test Keys
+                  </button>
+                  <button
+                    type="button"
+                    class="surface-btn toggle-opt"
+                    [class.active]="gw.yoco.activeMode === 'Live'"
+                    [disabled]="savingGateway() || !canEditGateways"
+                    (click)="setYocoMode('Live')"
+                  >
+                    Live Keys
+                  </button>
+                </div>
+
+                <div class="key-rows">
+                  <div class="key-row">
+                    <span>Test Public Key</span>
+                    <span class="key-state" [class.ok]="!!gw.yoco.testPublicKeyPreview">
+                      {{ gw.yoco.testPublicKeyPreview || 'Not set' }}
+                    </span>
+                  </div>
+                  <div class="key-row">
+                    <span>Test Secret Key</span>
+                    <span class="key-state" [class.ok]="gw.yoco.testConfigured">
+                      {{ gw.yoco.testConfigured ? (gw.yoco.testSecretKeyPreview || 'Configured') : 'Not configured' }}
+                    </span>
+                  </div>
+                  <div class="key-row">
+                    <span>Live Public Key</span>
+                    <span class="key-state" [class.ok]="!!gw.yoco.livePublicKeyPreview">
+                      {{ gw.yoco.livePublicKeyPreview || 'Not set' }}
+                    </span>
+                  </div>
+                  <div class="key-row">
+                    <span>Live Secret Key</span>
+                    <span class="key-state" [class.ok]="gw.yoco.liveConfigured">
+                      {{ gw.yoco.liveConfigured ? (gw.yoco.liveSecretKeyPreview || 'Configured') : 'Not configured' }}
+                    </span>
+                  </div>
+                </div>
+
+                @if (!gw.yoco.activeModeConfigured) {
+                  <p class="gw-warn">
+                    Yoco {{ gw.yoco.activeMode }} secret key is not configured yet{{ gw.allowDemoCheckout ? ' (falling back to Demo checkout)' : '' }}.
+                  </p>
+                }
+              </div>
+
+              <!-- PAYFAST -->
+              <div class="gw-card">
+                <div class="gw-card-head">
+                  <div>
+                    <span class="gw-kicker">Isolated Gateway · PayFast</span>
+                    <h3>PayFast Checkout</h3>
+                  </div>
+                  <span class="mode-badge" [class.live]="gw.payFast.activeMode === 'Live'" [class.test]="gw.payFast.activeMode === 'Test'">
+                    {{ gw.payFast.activeMode === 'Live' ? 'LIVE' : 'TEST / SANDBOX' }}
+                  </span>
+                </div>
+
+                <div class="mode-toggle" role="group" aria-label="PayFast mode toggle">
+                  <button
+                    type="button"
+                    class="surface-btn toggle-opt"
+                    [class.active]="gw.payFast.activeMode === 'Test'"
+                    [disabled]="savingGateway() || !canEditGateways"
+                    (click)="setPayFastMode('Test')"
+                  >
+                    Test / Sandbox
+                  </button>
+                  <button
+                    type="button"
+                    class="surface-btn toggle-opt"
+                    [class.active]="gw.payFast.activeMode === 'Live'"
+                    [disabled]="savingGateway() || !canEditGateways"
+                    (click)="setPayFastMode('Live')"
+                  >
+                    Live
+                  </button>
+                </div>
+
+                <div class="key-rows">
+                  <div class="key-row">
+                    <span>Test / Sandbox Merchant</span>
+                    <span class="key-state" [class.ok]="gw.payFast.testConfigured">
+                      {{ gw.payFast.testConfigured ? (gw.payFast.testMerchantIdPreview || 'Configured') : 'Not configured' }}
+                    </span>
+                  </div>
+                  <div class="key-row">
+                    <span>Test Endpoint</span>
+                    <span class="key-state">sandbox.payfast.co.za</span>
+                  </div>
+                  <div class="key-row">
+                    <span>Live Merchant</span>
+                    <span class="key-state" [class.ok]="gw.payFast.liveConfigured">
+                      {{ gw.payFast.liveConfigured ? (gw.payFast.liveMerchantIdPreview || 'Configured') : 'Not configured' }}
+                    </span>
+                  </div>
+                  <div class="key-row">
+                    <span>Live Endpoint</span>
+                    <span class="key-state">www.payfast.co.za</span>
+                  </div>
+                </div>
+
+                @if (!gw.payFast.activeModeConfigured) {
+                  <p class="gw-warn">
+                    PayFast {{ gw.payFast.activeMode }} credentials are not configured yet{{ gw.allowDemoCheckout ? ' (falling back to Demo checkout)' : '' }}.
+                  </p>
+                }
+              </div>
+            </div>
+
+            @if (!canEditGateways) {
+              <p class="muted small-note">You have view-only access. Grant the <code>Settings.PaymentGateways</code> permission to switch modes.</p>
+            }
+
+            <details class="config-ref">
+              <summary>Server Configuration Reference (Environment Variables / appsettings.Production.json)</summary>
+              <p class="muted small-note">
+                Secret keys are stored strictly on the server (never exposed to browsers). Set them in IIS / hosting environment variables or <code>appsettings.Production.json</code>:
+              </p>
+              <pre><code>PlatformBilling__Yoco__TestPublicKey=pk_test_...
+PlatformBilling__Yoco__TestSecretKey=sk_test_...
+PlatformBilling__Yoco__LivePublicKey=pk_live_...
+PlatformBilling__Yoco__LiveSecretKey=sk_live_...
+
+PlatformBilling__PayFast__TestMerchantId=...
+PlatformBilling__PayFast__TestMerchantKey=...
+PlatformBilling__PayFast__TestPassphrase=...
+PlatformBilling__PayFast__LiveMerchantId=...
+PlatformBilling__PayFast__LiveMerchantKey=...
+PlatformBilling__PayFast__LivePassphrase=...
+PlatformBilling__AllowDemoCheckout=false</code></pre>
+            </details>
+          }
+        </article>
+      }
+
+      <!-- ==================== SECURITY & LICENSING ==================== -->
+      @if (activeSection() === 'security') {
+        <article class="st-panel">
+          <header class="st-panel-head">
+            <div>
+              <h2>Security &amp; Licensing</h2>
+              <p class="muted">Overview of control-plane checkout fallback, RSA license signing, and role-based access control.</p>
+            </div>
+          </header>
+
+          <div class="info-grid">
+            <div class="info-card">
+              <h4>Demo Checkout Fallback</h4>
+              <p class="muted">
+                Status:
+                <strong>{{ gateways()?.allowDemoCheckout ? 'Enabled (local/dev fallback)' : 'Disabled (production strict)' }}</strong>
+              </p>
+              <small class="muted">Controlled via <code>PlatformBilling:AllowDemoCheckout</code> on the server.</small>
+            </div>
+
+            <div class="info-card">
+              <h4>RSA-SHA256 License Signing</h4>
+              <p class="muted">
+                Every POS license payload is signed server-side and verified offline by client deployments using the persisted key in <code>App_Data/license-signing-key.pem</code> (or <code>LicenseSigning:PrivateKeyPem</code>).
+              </p>
+            </div>
+
+            <div class="info-card">
+              <h4>Mode Persistence</h4>
+              <p class="muted">
+                Yoco and PayFast Test/Live selections are persisted to <code>App_Data/payment-gateway-modes.json</code> so toggles survive IIS app-pool recycles.
+              </p>
+            </div>
+
+            <div class="info-card">
+              <h4>Access Control (RBAC)</h4>
+              <p class="muted">
+                Manage administrator, billing manager, support, and custom role permissions from the Users &amp; Roles console.
+              </p>
+              @if (auth.hasAnyPermission('Users.View', 'Roles.View')) {
+                <a routerLink="/admin/users" role="button" class="outline small-btn">Open Users &amp; Roles →</a>
+              }
+            </div>
+          </div>
+        </article>
+      }
+    </section>
+  </div>
+</div>
+
+<!-- ==================== SLIDE-OVER PLAN STUDIO DRAWER ==================== -->
+@if (editingPlan(); as ep) {
+  <div class="drawer-backdrop" (click)="editingPlan.set(null)">
+    <div class="drawer-panel drawer-wide" (click)="$event.stopPropagation()">
+      <header class="drawer-head">
+        <div>
+          <span class="studio-kicker">{{ ep.id === 0 ? 'New Plan' : 'Plan Studio' }}</span>
+          <h3>{{ ep.id === 0 ? 'Create Subscription Plan' : 'Customize ' + (ep.name || 'Plan') }}</h3>
+        </div>
+        <button type="button" class="surface-btn small-btn" (click)="editingPlan.set(null)">✕ Close</button>
+      </header>
+
+      <div class="drawer-body drawer-split">
+        <!-- Left: Form -->
+        <div class="drawer-form">
+          <section class="form-section">
+            <h4>Identity &amp; Positioning</h4>
+            <div class="form-grid-3">
+              <label>Plan Name
+                <input [(ngModel)]="ep.name" (ngModelChange)="autoSlugIfNew(ep)" placeholder="Starter POS" />
+              </label>
+              <label>Slug
+                <input [(ngModel)]="ep.slug" placeholder="starter" />
+              </label>
+              <label>Currency
+                <input [(ngModel)]="ep.currency" placeholder="ZAR" />
+              </label>
+            </div>
+            <label>Customer-Facing Tagline
+              <input [(ngModel)]="ep.description" placeholder="Short value proposition shown on the Pricing card" />
+            </label>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-row">
+              <h4>Pricing &amp; Setup Fees</h4>
+              <button type="button" class="helper-chip-btn" (click)="autoCalcPlanAnnual(ep)">
+                ✨ Auto-set Annual (2 months free)
+              </button>
+            </div>
+            <div class="form-grid-3">
+              <label>Monthly Price ({{ ep.currency || 'ZAR' }})
+                <input type="number" min="0" step="1" [(ngModel)]="ep.monthlyPrice" />
+              </label>
+              <label>Annual Price ({{ ep.currency || 'ZAR' }})
+                <input type="number" min="0" step="1" [(ngModel)]="ep.annualPrice" />
+              </label>
+              <label>Domain &amp; Hosting Setup (once)
+                <input type="number" min="0" step="1" [(ngModel)]="ep.domainHostingSetupFee" />
+              </label>
+            </div>
+            <div class="form-grid-4">
+              <label>Included Branches
+                <input type="number" min="1" step="1" [(ngModel)]="ep.defaultMaxBranches" />
+              </label>
+              <label>Extra Branch / Mo
+                <input type="number" min="0" step="1" [(ngModel)]="ep.extraBranchMonthlyPrice" />
+              </label>
+              <label>Grace Period (days)
+                <input type="number" min="0" step="1" [(ngModel)]="ep.gracePeriodDays" />
+              </label>
+              <label>Display Order
+                <input type="number" step="1" [(ngModel)]="ep.displayOrder" />
+              </label>
+            </div>
+
+            <div class="check-row">
+              <label class="inline-check">
+                <input type="checkbox" [(ngModel)]="ep.isActive" />
+                <span>Active on Pricing &amp; Subscribe</span>
+              </label>
+              <label class="inline-check">
+                <input type="checkbox" [(ngModel)]="ep.isFeatured" />
+                <span>Highlight as "Most Popular"</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h4>Included Basic Features &amp; Modules ({{ ep.includedFeatures.length }})</h4>
+            <p class="muted small-note-inline">Select everything included at no extra add-on charge for this tier.</p>
+            @for (grp of featureGroups(); track grp.category) {
+              <div class="fm-group">
+                <div class="fm-cat">{{ grp.category }}</div>
+                <div class="fm-chip-grid">
+                  @for (f of grp.items; track f.key) {
+                    <button
+                      type="button"
+                      class="fm-chip"
+                      [class.selected]="isPlanFeatureSelected(f.key)"
+                      (click)="togglePlanFeature(f.key)"
+                    >
+                      <span class="fm-check">{{ isPlanFeatureSelected(f.key) ? '✓' : '+' }}</span>
+                      <span class="fm-text">
+                        <strong>{{ f.name }}</strong>
+                        <small>{{ f.key }}</small>
+                      </span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </section>
+        </div>
+
+        <!-- Right: Live Customer Card Preview -->
+        <aside class="drawer-preview">
+          <div class="preview-label">Live Customer Card Preview</div>
+          <div class="tier-card preview-card" [class.featured]="ep.isFeatured" [class.inactive]="!ep.isActive">
+            @if (ep.isFeatured) {
+              <div class="tier-ribbon">★ Most Popular</div>
+            }
+            <div class="tier-name-row">
+              <h3>{{ ep.name || 'Plan Name' }}</h3>
+              @if (!ep.isActive) { <span class="pill-inactive">Hidden</span> }
+            </div>
+            <p class="tier-desc">{{ ep.description || 'Your customer-facing plan description appears here.' }}</p>
+
+            <div class="tier-price-box">
+              <div class="tier-price-main">
+                <span class="tier-currency">{{ ep.currency || 'ZAR' }}</span>
+                <span class="tier-amount">{{ (previewCycle() === 'monthly' ? ep.monthlyPrice : ep.annualPrice) | number:'1.0-2' }}</span>
+                <span class="tier-period">{{ previewCycle() === 'monthly' ? '/mo' : '/yr' }}</span>
+              </div>
+              <div class="tier-price-sub">
+                @if (annualSavingsPct(ep.monthlyPrice, ep.annualPrice) > 0) {
+                  <span class="save-badge">Save {{ annualSavingsPct(ep.monthlyPrice, ep.annualPrice) }}% annually</span>
+                } @else {
+                  <span>{{ ep.currency || 'ZAR' }} {{ ep.annualPrice | number:'1.0-2' }} billed annually</span>
+                }
+              </div>
+            </div>
+
+            <div class="preview-due-box">
+              <div>
+                <span>Due Today ({{ previewCycle() === 'monthly' ? '1st mo' : '1st yr' }} + Setup)</span>
+                <strong>
+                  {{ ep.currency || 'ZAR' }}
+                  {{ ((previewCycle() === 'monthly' ? ep.monthlyPrice : ep.annualPrice) + (ep.domainHostingSetupFee || 0)) | number:'1.2-2' }}
+                </strong>
+              </div>
+              <small class="muted">
+                Includes {{ ep.currency || 'ZAR' }} {{ (ep.domainHostingSetupFee || 0) | number:'1.0-0' }} one-time domain &amp; hosting setup · {{ ep.defaultMaxBranches }} branch(es)
+              </small>
+            </div>
+
+            <ul class="preview-feat-list">
+              @for (fk of ep.includedFeatures; track fk) {
+                <li>✓ {{ featureLabel(fk) }}</li>
+              }
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="drawer-footer">
+        @if (catalogError()) {
+          <span class="st-error">{{ catalogError() }}</span>
+        }
+        <div class="drawer-footer-actions">
+          <button type="button" class="surface-btn" (click)="editingPlan.set(null)">Cancel</button>
+          <button type="button" class="primary-btn" [disabled]="savingCatalog()" (click)="savePlan()">
+            {{ savingCatalog() ? 'Saving...' : (ep.id === 0 ? 'Create Plan' : 'Save Changes') }}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+}
+
+<!-- ==================== SLIDE-OVER ADD-ON STUDIO DRAWER ==================== -->
+@if (editingAddon(); as ea) {
+  <div class="drawer-backdrop" (click)="editingAddon.set(null)">
+    <div class="drawer-panel" (click)="$event.stopPropagation()">
+      <header class="drawer-head">
+        <div>
+          <span class="studio-kicker">{{ ea.id === 0 ? 'New Add-on' : 'Add-on Studio' }}</span>
+          <h3>{{ ea.id === 0 ? 'Create Modular Add-on' : 'Edit ' + (ea.name || 'Add-on') }}</h3>
+        </div>
+        <button type="button" class="surface-btn small-btn" (click)="editingAddon.set(null)">✕ Close</button>
+      </header>
+
+      <div class="drawer-body">
+        <!-- Live Preview Card -->
+        <div class="addon-preview-wrap">
+          <div class="preview-label">Live Customer Add-on Card</div>
+          <div class="addon-card" [class.inactive]="!ea.isActive">
+            <div class="addon-card-top">
+              <span class="addon-cat-badge" [attr.data-cat]="ea.category">
+                {{ categoryIcon(ea.category) }} {{ ea.category }}
+              </span>
+              @if (!ea.isActive) { <span class="pill-inactive">Hidden</span> }
+            </div>
+            <h3 class="addon-name">{{ ea.name || 'Add-on Name' }}</h3>
+            <p class="addon-desc">{{ ea.description || 'Short benefit description shown on Pricing & Subscribe.' }}</p>
+            <div class="addon-price-row">
+              <div class="addon-price-main">
+                <strong>{{ ea.currency || 'ZAR' }} {{ (previewCycle() === 'monthly' ? ea.monthlyPrice : ea.annualPrice) | number:'1.0-2' }}</strong>
+                <span>{{ previewCycle() === 'monthly' ? '/mo' : '/yr' }}</span>
+              </div>
+              @if (ea.oneTimeSetupFee > 0) {
+                <span class="setup-chip">+ {{ ea.currency || 'ZAR' }} {{ ea.oneTimeSetupFee | number:'1.0-0' }} setup</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <section class="form-section">
+          <h4>Add-on Details</h4>
+          <div class="form-grid-2">
+            <label>Add-on Name
+              <input [(ngModel)]="ea.name" placeholder="Kitchen Display (KDS) & Tables" />
+            </label>
+            <label>Category
+              <select [(ngModel)]="ea.category">
+                <option value="Operations">Operations</option>
+                <option value="Payments">Payments</option>
+                <option value="Integrations">Integrations</option>
+                <option value="Mobile Apps">Mobile Apps</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-grid-2">
+            <label>Feature Key
+              <input [(ngModel)]="ea.featureKey" list="known-feature-keys" placeholder="module.kds" />
+              <datalist id="known-feature-keys">
+                @for (f of features(); track f.key) {
+                  <option [value]="f.key">{{ f.name }}</option>
+                }
+              </datalist>
+            </label>
+            <label>Currency
+              <input [(ngModel)]="ea.currency" placeholder="ZAR" />
+            </label>
+          </div>
+          <label>Customer-Facing Description
+            <input [(ngModel)]="ea.description" placeholder="Shown on Pricing & Subscribe pages" />
+          </label>
+        </section>
+
+        <section class="form-section">
+          <div class="form-section-row">
+            <h4>Pricing &amp; Setup Fee</h4>
+            <button type="button" class="helper-chip-btn" (click)="autoCalcAddonAnnual(ea)">
+              ✨ Auto-set Annual (2 months free)
+            </button>
+          </div>
+          <div class="form-grid-4">
+            <label>Monthly
+              <input type="number" min="0" step="1" [(ngModel)]="ea.monthlyPrice" />
+            </label>
+            <label>Annual
+              <input type="number" min="0" step="1" [(ngModel)]="ea.annualPrice" />
+            </label>
+            <label>One-Time Setup
+              <input type="number" min="0" step="1" [(ngModel)]="ea.oneTimeSetupFee" />
+            </label>
+            <label>Display Order
+              <input type="number" step="1" [(ngModel)]="ea.displayOrder" />
+            </label>
+          </div>
+          <label class="inline-check">
+            <input type="checkbox" [(ngModel)]="ea.isActive" />
+            <span>Active (visible on Pricing &amp; Subscribe)</span>
+          </label>
+        </section>
+      </div>
+
+      <footer class="drawer-footer">
+        @if (catalogError()) {
+          <span class="st-error">{{ catalogError() }}</span>
+        }
+        <div class="drawer-footer-actions">
+          <button type="button" class="surface-btn" (click)="editingAddon.set(null)">Cancel</button>
+          <button type="button" class="primary-btn" [disabled]="savingCatalog()" (click)="saveAddon()">
+            {{ savingCatalog() ? 'Saving...' : (ea.id === 0 ? 'Create Add-on' : 'Save Changes') }}
+          </button>
+        </div>
+      </footer>
+    </div>
+  </div>
+}
