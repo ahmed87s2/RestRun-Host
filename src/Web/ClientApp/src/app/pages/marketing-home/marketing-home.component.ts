@@ -41,6 +41,7 @@ interface FeatureCategory {
 
         <div class="hero-cta">
           <a routerLink="/pricing" role="button" class="cta-primary">Build Your Plan &amp; Pricing</a>
+          <a routerLink="/book-demo" role="button" class="secondary">Book a Demo</a>
           <a routerLink="/subscribe" role="button" class="secondary">Start Online Onboarding</a>
           <a href="#showcase" class="tour-link">Explore Live Screenshots ↓</a>
         </div>
@@ -407,6 +408,7 @@ interface FeatureCategory {
         <p>Start with Core POS from R399/month and add features only as you grow.</p>
         <div class="cta-banner-actions">
           <a routerLink="/pricing" role="button" class="btn-white">Calculate Your Price</a>
+          <a routerLink="/book-demo" role="button" class="btn-ghost">Book a Live Demo</a>
           <a routerLink="/subscribe" role="button" class="btn-ghost">Subscribe &amp; Onboard →</a>
         </div>
       </div>

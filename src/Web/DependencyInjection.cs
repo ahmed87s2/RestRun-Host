@@ -1,6 +1,8 @@
+using System.Threading.RateLimiting;
 using Azure.Identity;
 using RestRunPlatform.Application.Common.Interfaces;
 using RestRunPlatform.Infrastructure.Data;
+using RestRunPlatform.Web.Endpoints;
 using RestRunPlatform.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -31,6 +33,20 @@ public static class DependencyInjection
         });
 
         builder.Services.AddCors();
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(PublicDemoBookings.BookingRateLimitPolicy, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 5,
+                        Window = TimeSpan.FromMinutes(10),
+                        QueueLimit = 0
+                    }));
+        });
     }
 
     public static void AddKeyVaultIfConfigured(this IHostApplicationBuilder builder)

@@ -30,6 +30,11 @@ public static class Permissions
     public const string RolesEdit = "Roles.Edit";
     public const string RolesDelete = "Roles.Delete";
 
+    // Demo Bookings
+    public const string DemoCalendarManageOwn = "DemoCalendar.ManageOwn";
+    public const string DemoBookingsView = "DemoBookings.View";
+    public const string DemoBookingsManage = "DemoBookings.Manage";
+
     public static readonly string[] AllPermissions =
     [
         SubscriptionsView,
@@ -46,7 +51,15 @@ public static class Permissions
         RolesView,
         RolesCreate,
         RolesEdit,
-        RolesDelete
+        RolesDelete,
+        DemoCalendarManageOwn,
+        DemoBookingsView,
+        DemoBookingsManage
+    ];
+
+    public static readonly string[] DemoHostDefaults =
+    [
+        DemoCalendarManageOwn
     ];
 
     public static readonly string[] BillingManagerDefaults =

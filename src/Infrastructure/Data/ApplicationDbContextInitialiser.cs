@@ -95,6 +95,13 @@ public class ApplicationDbContextInitialiser
         var administratorRole = await EnsureRoleAsync(Roles.Administrator, Permissions.AllPermissions, syncAllMissing: true);
         await EnsureRoleAsync(Roles.BillingManager, Permissions.BillingManagerDefaults, syncAllMissing: false);
         await EnsureRoleAsync(Roles.Support, Permissions.SupportDefaults, syncAllMissing: false);
+        await EnsureRoleAsync(Roles.DemoHost, Permissions.DemoHostDefaults, syncAllMissing: false);
+
+        if (!_context.DemoBookingSettings.Any())
+        {
+            _context.DemoBookingSettings.Add(new DemoBookingSettings());
+            await _context.SaveChangesAsync();
+        }
 
         // Default users
         var administrator = new ApplicationUser

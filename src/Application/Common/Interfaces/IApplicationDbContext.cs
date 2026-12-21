@@ -16,5 +16,15 @@ public interface IApplicationDbContext
 
     DbSet<SubscriptionPayment> SubscriptionPayments { get; }
 
+    DbSet<DemoStaffProfile> DemoStaffProfiles { get; }
+
+    DbSet<DemoAvailabilityRule> DemoAvailabilityRules { get; }
+
+    DbSet<DemoTimeOff> DemoTimeOffs { get; }
+
+    DbSet<DemoBooking> DemoBookings { get; }
+
+    DbSet<DemoBookingSettings> DemoBookingSettings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

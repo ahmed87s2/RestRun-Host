@@ -1,7 +1,7 @@
-import { Component, OnInit, computed, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import {
   AdminAddon,
   AdminFeatureDescriptor,
@@ -15,6 +15,26 @@ import { AuthService } from '../../../api-authorization/auth.service';
 
 type SettingsSection = 'plans' | 'addons' | 'payments' | 'security';
 
+/** Each section is routed as its own page (see app.module routes with data.section). */
+const SECTION_PAGES: Record<SettingsSection, { title: string; subtitle: string }> = {
+  plans: {
+    title: 'Plans & Pricing',
+    subtitle: 'Design your subscription tiers, bundled features, and setup fees.'
+  },
+  addons: {
+    title: 'Modular Add-ons',
+    subtitle: 'Configure optional modules, their monthly/annual prices, and one-time setup fees.'
+  },
+  payments: {
+    title: 'Payment Gateways',
+    subtitle: 'Manage Yoco and PayFast configuration and switch between Test and Live modes.'
+  },
+  security: {
+    title: 'Platform Settings',
+    subtitle: 'Checkout fallback, license signing, and access control overview.'
+  }
+};
+
 @Component({
   standalone: true,
   imports: [CommonModule, FormsModule, RouterModule],
@@ -23,7 +43,10 @@ type SettingsSection = 'plans' | 'addons' | 'payments' | 'security';
   styleUrls: ['./admin-settings.component.scss']
 })
 export class AdminSettingsComponent implements OnInit {
-  readonly activeSection = signal<SettingsSection>('plans');
+  readonly activeSection = signal<SettingsSection>(
+    (inject(ActivatedRoute).snapshot.data['section'] as SettingsSection | undefined) ?? 'security');
+
+  readonly pageInfo = computed(() => SECTION_PAGES[this.activeSection()]);
   readonly previewCycle = signal<'monthly' | 'annual'>('monthly');
   readonly loading = signal(true);
   readonly gateways = signal<PaymentGatewaysStatus | null>(null);
@@ -108,7 +131,14 @@ export class AdminSettingsComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.loadCatalog();
+    const section = this.activeSection();
+    if (section === 'plans' || section === 'addons') {
+      this.loadCatalog();
+      this.loading.set(false);
+      return;
+    }
+
+    this.loadingCatalog.set(false);
     this.api.getPaymentGateways().subscribe({
       next: gw => {
         this.gateways.set(gw);

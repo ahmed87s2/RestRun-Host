@@ -15,7 +15,7 @@ import { AdminSubscription, PlatformApiService, ProvisioningSnippet } from '../.
           <p class="muted">Manage client deals, inspect signed licenses, and copy POS provisioning config.</p>
         </div>
         <div class="head-actions">
-          <a routerLink="/admin/settings" role="button" class="secondary outline">Payment Settings</a>
+          <a routerLink="/admin/payment-gateways" role="button" class="secondary outline">Payment Settings</a>
           <a routerLink="/subscribe" role="button">+ New Client Subscription</a>
         </div>
       </header>

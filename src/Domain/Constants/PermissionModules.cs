@@ -52,6 +52,16 @@ public static class PermissionModules
                 new PermissionDef(Permissions.RolesCreate, "Create Roles", "Create custom roles"),
                 new PermissionDef(Permissions.RolesEdit, "Edit Permissions", "Rename custom roles and update role permissions"),
                 new PermissionDef(Permissions.RolesDelete, "Delete Roles", "Remove custom roles")
+            ]),
+
+        new ModuleDef(
+            "DemoBookings",
+            "Demo Bookings",
+            "Manage the demo host team, their calendars, and booked product demos",
+            [
+                new PermissionDef(Permissions.DemoCalendarManageOwn, "Host Demos", "Manage own demo availability, time off, and assigned demos"),
+                new PermissionDef(Permissions.DemoBookingsView, "View All Demos", "View all demo bookings and the demo team"),
+                new PermissionDef(Permissions.DemoBookingsManage, "Manage Demo Team", "Register demo hosts, activate/deactivate them, and edit booking settings")
             ])
     ];
 }

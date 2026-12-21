@@ -5,6 +5,8 @@ using RestRunPlatform.Infrastructure.Data;
 using RestRunPlatform.Infrastructure.Data.Interceptors;
 using RestRunPlatform.Infrastructure.Identity;
 using RestRunPlatform.Infrastructure.Services;
+using RestRunPlatform.Infrastructure.Services.GoogleCalendar;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -81,5 +83,30 @@ public static class DependencyInjection
         builder.Services.AddSingleton<IPaymentGatewayModeStore, PaymentGatewayModeStore>();
         builder.Services.AddScoped<IPlatformPaymentGateway, PlatformPaymentGateway>();
         builder.Services.AddScoped<ISubscriptionActivationService, SubscriptionActivationService>();
+
+        builder.Services.Configure<EmailOptions>(
+            builder.Configuration.GetSection(EmailOptions.SectionName));
+        builder.Services.AddTransient<IEmailSender, SmtpEmailSender>();
+
+        var dataProtection = builder.Services.AddDataProtection()
+            .SetApplicationName("RestRunPlatform")
+            .PersistKeysToFileSystem(new DirectoryInfo(
+                builder.Configuration["DataProtection:KeysPath"]
+                ?? Path.Combine(AppContext.BaseDirectory, "App_Data", "keys")));
+        if (OperatingSystem.IsWindows())
+        {
+            dataProtection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+        }
+
+        builder.Services.Configure<GoogleCalendarOptions>(
+            builder.Configuration.GetSection(GoogleCalendarOptions.SectionName));
+        builder.Services.AddHttpClient(GoogleCalendarService.HttpClientName, client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(20);
+        });
+        builder.Services.AddSingleton<GoogleAccessTokenCache>();
+        builder.Services.AddScoped<GoogleCalendarService>();
+        builder.Services.AddScoped<IGoogleCalendarConnectionService>(sp => sp.GetRequiredService<GoogleCalendarService>());
+        builder.Services.AddScoped<IDemoMeetingScheduler>(sp => sp.GetRequiredService<GoogleCalendarService>());
     }
 }

@@ -95,6 +95,15 @@ npm run build
 
 For acceptance tests, build first and install the Playwright Chromium browser using the generated `playwright.ps1` script, matching `.github/workflows/build.yml`.
 
+## Local environment notes (this solution)
+
+- Database provider is SQL Server; the Web app applies EF migrations on startup. Add migrations with `dotnet ef migrations add <Name> -p src/Infrastructure -s src/Web -o Data/Migrations`.
+- On Windows, run `npm` from Git Bash (PowerShell execution policy blocks `npm.ps1`). `npm run build` regenerates `web-api-client.ts` via NSwag first.
+- Functional tests need a container runtime (Aspire SQL Server); without Docker only unit tests can run locally.
+- Demo booking feature lives in `src/Application/DemoBookings`; slot logic is the pure `DemoAvailabilityCalculator` (unit-tested). SMTP is configured via the `Email` section; with an empty `Host`, emails are only logged.
+- Google Calendar/Meet for demos: `GoogleCalendarService` (Infrastructure, plain REST + OAuth refresh token, single connected account stored encrypted in `GoogleCalendarConnections`). Configure `GoogleCalendar:ClientId/ClientSecret`; connect via Admin → Demo Team → Settings. When not connected, booking works without Meet links.
+- Data Protection keys persist to `App_Data/keys` under the app base dir (override with `DataProtection:KeysPath`); losing them invalidates the stored Google token and auth cookies.
+
 ## Completion checklist
 
 - The change respects the project dependency boundaries and accepted ADRs.

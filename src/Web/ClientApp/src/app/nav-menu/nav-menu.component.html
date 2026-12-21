@@ -16,15 +16,40 @@
         <a [routerLink]="['/']" [routerLinkActive]="['rr-active']" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMobile()">Features</a>
         <a [routerLink]="['/pricing']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Pricing</a>
         <a [routerLink]="['/subscribe']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscribe</a>
+        <a [routerLink]="['/book-demo']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Book a Demo</a>
         @if (isAuthenticated$ | async) {
-          @if (authService.hasPermission('Subscriptions.View')) {
-            <a [routerLink]="['/admin/subscriptions']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Subscriptions</a>
-          }
-          @if (authService.hasAnyPermission('Users.View', 'Roles.View')) {
-            <a [routerLink]="['/admin/users']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Users &amp; Roles</a>
-          }
-          @if (authService.hasAnyPermission('Settings.View', 'Settings.PaymentGateways')) {
-            <a [routerLink]="['/admin/settings']" [routerLinkActive]="['rr-active']" (click)="closeMobile()">Settings</a>
+          @for (group of visibleGroups(); track group.id) {
+            <div class="rr-dropdown" [class.open]="openGroup === group.id">
+              <button
+                type="button"
+                class="rr-dropdown-trigger"
+                [id]="'rr-trigger-' + group.id"
+                [class.rr-active]="isGroupActive(group)"
+                aria-haspopup="true"
+                [attr.aria-expanded]="openGroup === group.id"
+                [attr.aria-controls]="'rr-menu-' + group.id"
+                (click)="toggleGroup(group.id, $event)"
+              >
+                {{ group.label }}
+                <span class="rr-caret" aria-hidden="true">▾</span>
+              </button>
+              @if (openGroup === group.id) {
+                <div class="rr-dropdown-menu" [id]="'rr-menu-' + group.id" [attr.aria-labelledby]="'rr-trigger-' + group.id">
+                  @for (item of group.items; track item.label) {
+                    <a
+                      [routerLink]="item.route"
+                      [queryParams]="item.queryParams"
+                      [routerLinkActive]="['rr-active']"
+                      [routerLinkActiveOptions]="itemActiveOptions"
+                      (click)="closeMobile()"
+                    >
+                      <span class="rr-item-label">{{ item.label }}</span>
+                      <small class="rr-item-desc">{{ item.description }}</small>
+                    </a>
+                  }
+                </div>
+              }
+            </div>
           }
         }
       </div>

@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using RestRunPlatform.Application.Common.Behaviours;
+using RestRunPlatform.Application.DemoBookings.Common;
 using Microsoft.Extensions.Hosting;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -21,5 +22,7 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(ValidationBehaviour<,>));
             cfg.AddOpenBehavior(typeof(PerformanceBehaviour<,>));
         });
+
+        builder.Services.AddScoped<IDemoBookingNotifier, DemoBookingNotifier>();
     }
 }

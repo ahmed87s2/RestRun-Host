@@ -48,7 +48,13 @@ export function getApiBaseUrl(): string {
             { path: 'manage/:tenantKey', loadComponent: () => import('./pages/manage-addons/manage-addons.component').then(m => m.ManageAddonsComponent) },
             { path: 'admin/subscriptions', loadComponent: () => import('./pages/admin-subscriptions/admin-subscriptions.component').then(m => m.AdminSubscriptionsComponent), canActivate: [PermissionGuard], data: { permissions: ['Subscriptions.View'] } },
             { path: 'admin/users', loadComponent: () => import('./pages/admin-users/admin-users.component').then(m => m.AdminUsersComponent), canActivate: [PermissionGuard], data: { permissions: ['Users.View', 'Roles.View'] } },
-            { path: 'admin/settings', loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent), canActivate: [PermissionGuard], data: { permissions: ['Settings.View', 'Settings.PaymentGateways'] } },
+            { path: 'admin/plans', loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent), canActivate: [PermissionGuard], data: { section: 'plans', permissions: ['Settings.View', 'Settings.Edit'] } },
+            { path: 'admin/addons', loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent), canActivate: [PermissionGuard], data: { section: 'addons', permissions: ['Settings.View', 'Settings.Edit'] } },
+            { path: 'admin/payment-gateways', loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent), canActivate: [PermissionGuard], data: { section: 'payments', permissions: ['Settings.View', 'Settings.PaymentGateways'] } },
+            { path: 'admin/settings', loadComponent: () => import('./pages/admin-settings/admin-settings.component').then(m => m.AdminSettingsComponent), canActivate: [PermissionGuard], data: { section: 'security', permissions: ['Settings.View', 'Settings.PaymentGateways'] } },
+            { path: 'book-demo', loadComponent: () => import('./pages/book-demo/book-demo.component').then(m => m.BookDemoComponent) },
+            { path: 'staff/calendar', loadComponent: () => import('./pages/staff-calendar/staff-calendar.component').then(m => m.StaffCalendarComponent), canActivate: [PermissionGuard], data: { permissions: ['DemoCalendar.ManageOwn'] } },
+            { path: 'admin/demo', loadComponent: () => import('./pages/admin-demo/admin-demo.component').then(m => m.AdminDemoComponent), canActivate: [PermissionGuard], data: { permissions: ['DemoBookings.View', 'DemoBookings.Manage'] } },
             { path: 'login', component: LoginComponent },
             { path: 'register', redirectTo: 'login', pathMatch: 'full' }
         ])

@@ -1,77 +1,17 @@
 <div class="st-wrap">
   <header class="st-page-head">
     <div>
-      <h1>Platform Settings</h1>
-      <p class="muted">Design your pricing tiers, toggle bundled features live, configure modular add-ons, and manage payment gateways.</p>
+      <h1>{{ pageInfo().title }}</h1>
+      <p class="muted">{{ pageInfo().subtitle }}</p>
     </div>
-    <a routerLink="/pricing" target="_blank" class="surface-btn preview-link-btn">
-      Preview Public Pricing ↗
-    </a>
+    @if (activeSection() === 'plans' || activeSection() === 'addons') {
+      <a routerLink="/pricing" target="_blank" class="surface-btn preview-link-btn">
+        Preview Public Pricing ↗
+      </a>
+    }
   </header>
 
   <div class="st-layout">
-    <!-- Sidebar -->
-    <aside class="st-sidebar">
-      <div class="st-sidebar-brand">
-        <div class="st-sidebar-icon" aria-hidden="true">⚙</div>
-        <div>
-          <div class="st-sidebar-title">Control Plane</div>
-          <div class="st-sidebar-sub">RestRun-Host settings</div>
-        </div>
-      </div>
-
-      <nav class="st-nav" aria-label="Settings sections">
-        <span class="st-nav-group-label">Pricing Studio</span>
-        <button
-          type="button"
-          class="st-nav-item surface-btn"
-          [class.active]="activeSection() === 'plans'"
-          (click)="activeSection.set('plans')"
-        >
-          <span>Plans &amp; Pricing</span>
-          <span class="st-count">{{ activePlansCount() }}/{{ plans().length }}</span>
-        </button>
-        <button
-          type="button"
-          class="st-nav-item surface-btn"
-          [class.active]="activeSection() === 'addons'"
-          (click)="activeSection.set('addons')"
-        >
-          <span>Modular Add-ons</span>
-          <span class="st-count">{{ activeAddonsCount() }}/{{ addons().length }}</span>
-        </button>
-
-        <span class="st-nav-group-label">Billing &amp; Payments</span>
-        <button
-          type="button"
-          class="st-nav-item surface-btn"
-          [class.active]="activeSection() === 'payments'"
-          (click)="activeSection.set('payments')"
-        >
-          <span>Payment Gateways</span>
-          <span class="st-arrow">›</span>
-        </button>
-
-        <span class="st-nav-group-label">Platform &amp; Access</span>
-        <button
-          type="button"
-          class="st-nav-item surface-btn"
-          [class.active]="activeSection() === 'security'"
-          (click)="activeSection.set('security')"
-        >
-          <span>Security &amp; Licensing</span>
-          <span class="st-arrow">›</span>
-        </button>
-
-        @if (auth.hasAnyPermission('Users.View', 'Roles.View')) {
-          <a routerLink="/admin/users" class="st-nav-link">
-            <span>Users, Roles &amp; Permissions</span>
-            <span class="st-arrow">↗</span>
-          </a>
-        }
-      </nav>
-    </aside>
-
     <!-- Main Content -->
     <section class="st-content">
       <!-- ==================== PLANS & PRICING STUDIO ==================== -->

@@ -255,6 +255,135 @@ export interface PermissionModule {
   permissions: PermissionDef[];
 }
 
+// Demo bookings
+export type DemoBookingStatus = 'Scheduled' | 'Completed' | 'Cancelled' | 'NoShow';
+
+/** Numeric values of the server-side DemoBookingStatus enum (used in request bodies / query strings). */
+export const DemoBookingStatusValue: Record<DemoBookingStatus, number> = {
+  Scheduled: 0,
+  Completed: 1,
+  Cancelled: 2,
+  NoShow: 3
+};
+
+export interface DemoAvailability {
+  isEnabled: boolean;
+  slotMinutes: number;
+  timeZoneId: string;
+  bookingWindowDays: number;
+  slots: string[];
+}
+
+export interface BookDemoPayload {
+  startUtc: string;
+  visitorName: string;
+  visitorEmail: string;
+  visitorPhone?: string | null;
+  businessName?: string | null;
+  businessType?: string | null;
+  branches?: number | null;
+  notes?: string | null;
+  website?: string | null;
+}
+
+export interface DemoBookingConfirmation {
+  reference: string;
+  cancelToken: string;
+  startUtc: string;
+  endUtc: string;
+  hostName: string;
+  meetingLink?: string | null;
+  timeZoneId: string;
+}
+
+/** dayOfWeek: 0 = Sunday … 6 = Saturday; times are HH:mm in the booking time zone. */
+export interface DemoWeeklyRange {
+  dayOfWeek: number;
+  start: string;
+  end: string;
+}
+
+export interface DemoTimeOff {
+  id: number;
+  startUtc: string;
+  endUtc: string;
+  reason?: string | null;
+}
+
+export interface DemoBooking {
+  id: number;
+  reference: string;
+  startUtc: string;
+  endUtc: string;
+  status: DemoBookingStatus;
+  staffProfileId: number;
+  hostName: string;
+  visitorName: string;
+  visitorEmail: string;
+  visitorPhone?: string | null;
+  businessName?: string | null;
+  businessType?: string | null;
+  branches?: number | null;
+  notes?: string | null;
+  meetingLink?: string | null;
+  cancellationReason?: string | null;
+}
+
+export interface MyDemoCalendar {
+  profileId: number;
+  displayName: string;
+  email: string;
+  isActive: boolean;
+  defaultMeetingLink?: string | null;
+  timeZoneId: string;
+  slotMinutes: number;
+  weeklyAvailability: DemoWeeklyRange[];
+  timeOff: DemoTimeOff[];
+  bookings: DemoBooking[];
+}
+
+export interface DemoStaff {
+  id: number;
+  userId: string;
+  displayName: string;
+  email: string;
+  isActive: boolean;
+  defaultMeetingLink?: string | null;
+  weeklyAvailability: DemoWeeklyRange[];
+  upcomingBookings: number;
+}
+
+export interface DemoBookingSettings {
+  isEnabled: boolean;
+  slotMinutes: number;
+  bufferMinutes: number;
+  minNoticeHours: number;
+  bookingWindowDays: number;
+  timeZoneId: string;
+}
+
+export interface GoogleCalendarStatus {
+  isConfigured: boolean;
+  isConnected: boolean;
+  accountEmail?: string | null;
+  connectedUtc?: string | null;
+  lastError?: string | null;
+  calendarId: string;
+}
+
+/** Extracts a readable message from ProblemDetails / ValidationProblemDetails / plain error bodies. */
+export function apiErrorMessage(err: { error?: unknown; status?: number } | null | undefined, fallback: string): string {
+  const body = err?.error as { detail?: string; title?: string; errors?: Record<string, string[]> } | string | string[] | undefined;
+  if (Array.isArray(body)) return body.join(' ');
+  if (typeof body === 'string' && body.trim()) return body;
+  if (body && typeof body === 'object') {
+    if (body.errors) return Object.values(body.errors).flat().join(' ');
+    if (body.detail) return body.detail;
+  }
+  if (err?.status === 429) return 'Too many requests. Please wait a few minutes and try again.';
+  return fallback;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PlatformApiService {
   constructor(private http: HttpClient) {}
@@ -429,6 +558,97 @@ export class PlatformApiService {
 
   getPermissionCatalog(): Observable<PermissionModule[]> {
     return this.http.get<PermissionModule[]>('/api/roles/permissions');
+  }
+
+  // Public demo booking
+  getDemoAvailability(fromUtc?: string, toUtc?: string): Observable<DemoAvailability> {
+    const params: Record<string, string> = {};
+    if (fromUtc) params['fromUtc'] = fromUtc;
+    if (toUtc) params['toUtc'] = toUtc;
+    return this.http.get<DemoAvailability>('/api/public/demo/availability', { params });
+  }
+
+  bookDemo(payload: BookDemoPayload): Observable<DemoBookingConfirmation> {
+    return this.http.post<DemoBookingConfirmation>('/api/public/demo/bookings', payload);
+  }
+
+  cancelDemoBooking(reference: string, token: string, reason?: string): Observable<void> {
+    return this.http.post<void>(`/api/public/demo/bookings/${encodeURIComponent(reference)}/cancel`, { token, reason });
+  }
+
+  demoIcsUrl(reference: string, token: string): string {
+    return `/api/public/demo/bookings/${encodeURIComponent(reference)}/ics?token=${encodeURIComponent(token)}`;
+  }
+
+  // Staff demo calendar
+  getMyDemoCalendar(): Observable<MyDemoCalendar> {
+    return this.http.get<MyDemoCalendar>('/api/staff/calendar');
+  }
+
+  updateMyDemoProfile(payload: { displayName?: string | null; defaultMeetingLink?: string | null }): Observable<void> {
+    return this.http.put<void>('/api/staff/calendar/profile', payload);
+  }
+
+  setMyWeeklyAvailability(ranges: DemoWeeklyRange[]): Observable<void> {
+    return this.http.put<void>('/api/staff/calendar/availability', { ranges });
+  }
+
+  addMyTimeOff(payload: { startUtc: string; endUtc: string; reason?: string | null }): Observable<number> {
+    return this.http.post<number>('/api/staff/calendar/time-off', payload);
+  }
+
+  removeMyTimeOff(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/staff/calendar/time-off/${id}`);
+  }
+
+  updateMyDemoBookingStatus(id: number, status: DemoBookingStatus, reason?: string | null): Observable<void> {
+    return this.http.put<void>(`/api/staff/calendar/bookings/${id}/status`, { status: DemoBookingStatusValue[status], reason });
+  }
+
+  // Admin demo team & bookings
+  getDemoTeam(): Observable<DemoStaff[]> {
+    return this.http.get<DemoStaff[]>('/api/admin/demo/team');
+  }
+
+  registerDemoStaff(payload: { fullName: string; email: string; password: string; defaultMeetingLink?: string | null }): Observable<number> {
+    return this.http.post<number>('/api/admin/demo/team', payload);
+  }
+
+  linkExistingDemoStaff(payload: { email: string; defaultMeetingLink?: string | null }): Observable<number> {
+    return this.http.post<number>('/api/admin/demo/team/link', payload);
+  }
+
+  setDemoStaffActive(id: number, isActive: boolean): Observable<void> {
+    return this.http.put<void>(`/api/admin/demo/team/${id}/active`, { isActive });
+  }
+
+  getDemoBookings(filter: { fromUtc?: string; toUtc?: string; staffProfileId?: number | null; status?: DemoBookingStatus | '' }): Observable<DemoBooking[]> {
+    const params: Record<string, string> = {};
+    if (filter.fromUtc) params['fromUtc'] = filter.fromUtc;
+    if (filter.toUtc) params['toUtc'] = filter.toUtc;
+    if (filter.staffProfileId) params['staffProfileId'] = String(filter.staffProfileId);
+    if (filter.status) params['status'] = filter.status;
+    return this.http.get<DemoBooking[]>('/api/admin/demo/bookings', { params });
+  }
+
+  getDemoBookingSettings(): Observable<DemoBookingSettings> {
+    return this.http.get<DemoBookingSettings>('/api/admin/demo/settings');
+  }
+
+  updateDemoBookingSettings(payload: DemoBookingSettings): Observable<DemoBookingSettings> {
+    return this.http.put<DemoBookingSettings>('/api/admin/demo/settings', payload);
+  }
+
+  getGoogleCalendarStatus(): Observable<GoogleCalendarStatus> {
+    return this.http.get<GoogleCalendarStatus>('/api/admin/demo/google/status');
+  }
+
+  startGoogleCalendarConnection(origin: string): Observable<{ authorizationUrl: string; redirectUri: string }> {
+    return this.http.post<{ authorizationUrl: string; redirectUri: string }>('/api/admin/demo/google/connect', { origin });
+  }
+
+  disconnectGoogleCalendar(): Observable<void> {
+    return this.http.post<void>('/api/admin/demo/google/disconnect', {});
   }
 
   submitPayFastForm(actionUrl: string, fields: Record<string, string>): void {
