@@ -436,10 +436,17 @@ interface PricingDraft {
                   </div>
                 }
 
-                @if (setupTotal() > 0) {
+                @if (domainHostingSetupFee() > 0) {
                   <div class="sum-row">
-                    <span>One-time Mobile Setup</span>
-                    <strong>{{ currency() }} {{ setupTotal() | number:'1.2-2' }}</strong>
+                    <span>Domain &amp; Hosting Setup (one-time)</span>
+                    <strong>{{ currency() }} {{ domainHostingSetupFee() | number:'1.2-2' }}</strong>
+                  </div>
+                }
+
+                @if (addonSetupTotal() > 0) {
+                  <div class="sum-row">
+                    <span>Mobile App Setup (one-time)</span>
+                    <strong>{{ currency() }} {{ addonSetupTotal() | number:'1.2-2' }}</strong>
                   </div>
                 }
 
@@ -808,9 +815,15 @@ export class SubscribeComponent implements OnInit {
     return this.extraBranches() * (this.billingCycle() === 'Annual' ? unit * 10 : unit);
   });
 
-  readonly setupTotal = computed(() =>
+  readonly domainHostingSetupFee = computed(() =>
+    Math.max(0, this.selectedPlan()?.domainHostingSetupFee ?? 0)
+  );
+
+  readonly addonSetupTotal = computed(() =>
     this.billableAddons().reduce((sum, a) => sum + a.oneTimeSetupFee, 0)
   );
+
+  readonly setupTotal = computed(() => this.domainHostingSetupFee() + this.addonSetupTotal());
 
   readonly recurringTotal = computed(() => this.planPrice() + this.addonsTotal() + this.branchesTotal());
   readonly dueToday = computed(() => this.recurringTotal() + this.setupTotal());

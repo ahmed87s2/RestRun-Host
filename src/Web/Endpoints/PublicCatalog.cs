@@ -13,6 +13,7 @@ public sealed record PublicPlanDto(
     string Description,
     decimal MonthlyPrice,
     decimal AnnualPrice,
+    decimal DomainHostingSetupFee,
     string Currency,
     IReadOnlyList<string> IncludedFeatures,
     int DefaultMaxBranches,
@@ -73,7 +74,7 @@ public class PublicCatalog : IEndpointGroup
 
         return TypedResults.Ok(new PublicCatalogResponse(
             Plans: plans.Select(p => new PublicPlanDto(
-                p.Id, p.Name, p.Slug, p.Description, p.MonthlyPrice, p.AnnualPrice, p.Currency,
+                p.Id, p.Name, p.Slug, p.Description, p.MonthlyPrice, p.AnnualPrice, p.DomainHostingSetupFee, p.Currency,
                 p.GetIncludedFeatures(), p.DefaultMaxBranches, p.ExtraBranchMonthlyPrice,
                 p.GracePeriodDays, p.IsFeatured)).ToList(),
             Addons: addons.Select(a => new PublicAddonDto(

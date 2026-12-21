@@ -9,6 +9,7 @@ export interface PublicPlan {
   description: string;
   monthlyPrice: number;
   annualPrice: number;
+  domainHostingSetupFee: number;
   currency: string;
   includedFeatures: string[];
   defaultMaxBranches: number;

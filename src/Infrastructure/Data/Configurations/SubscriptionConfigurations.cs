@@ -15,6 +15,7 @@ public class SubscriptionPlanConfiguration : IEntityTypeConfiguration<Subscripti
         builder.Property(p => p.Currency).HasMaxLength(8).IsRequired();
         builder.Property(p => p.MonthlyPrice).HasPrecision(18, 2);
         builder.Property(p => p.AnnualPrice).HasPrecision(18, 2);
+        builder.Property(p => p.DomainHostingSetupFee).HasPrecision(18, 2);
         builder.Property(p => p.ExtraBranchMonthlyPrice).HasPrecision(18, 2);
         builder.Property(p => p.IncludedFeaturesJson).HasMaxLength(2000).IsRequired();
     }

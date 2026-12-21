@@ -9,6 +9,7 @@ public class SubscriptionPlan : BaseAuditableEntity
     public string Description { get; set; } = string.Empty;
     public decimal MonthlyPrice { get; set; }
     public decimal AnnualPrice { get; set; }
+    public decimal DomainHostingSetupFee { get; set; }
     public string Currency { get; set; } = "ZAR";
     public string IncludedFeaturesJson { get; set; } = "[]";
     public int DefaultMaxBranches { get; set; } = 1;

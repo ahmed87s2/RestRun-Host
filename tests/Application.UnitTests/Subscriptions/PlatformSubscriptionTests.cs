@@ -21,6 +21,7 @@ public class PlatformSubscriptionTests
             Slug = "starter",
             MonthlyPrice = 399m,
             AnnualPrice = 3990m,
+            DomainHostingSetupFee = 1500m,
             DefaultMaxBranches = 1,
             ExtraBranchMonthlyPrice = 199m,
             Currency = "ZAR"
@@ -38,8 +39,10 @@ public class PlatformSubscriptionTests
         monthly.AddonsAmount.ShouldBe(548m);
         monthly.ExtraBranchesAmount.ShouldBe(199m);
         monthly.RecurringTotal.ShouldBe(1146m);
-        monthly.OneTimeSetupTotal.ShouldBe(2500m);
-        monthly.DueTodayTotal.ShouldBe(3646m);
+        monthly.DomainHostingSetupFee.ShouldBe(1500m);
+        monthly.AddonSetupTotal.ShouldBe(2500m);
+        monthly.OneTimeSetupTotal.ShouldBe(4000m);
+        monthly.DueTodayTotal.ShouldBe(5146m);
         monthly.TotalBranches.ShouldBe(2);
         monthly.IncludedFeatures.ShouldContain(SubscriptionFeatures.IntegrationUberEats);
         monthly.IncludedFeatures.ShouldContain(SubscriptionFeatures.MobileAndroid);

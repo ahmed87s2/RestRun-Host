@@ -127,7 +127,9 @@ public sealed record SubscriptionQuoteResult(
     decimal DueTodayTotal,
     string Currency,
     int TotalBranches,
-    IReadOnlyList<string> IncludedFeatures);
+    IReadOnlyList<string> IncludedFeatures,
+    decimal DomainHostingSetupFee,
+    decimal AddonSetupTotal);
 
 public static class SubscriptionPricingCalculator
 {
@@ -149,7 +151,9 @@ public static class SubscriptionPricingCalculator
         var extraBranchUnit = isAnnual ? plan.ExtraBranchMonthlyPrice * 10m : plan.ExtraBranchMonthlyPrice;
         var extraBranchesAmount = safeExtraBranches * extraBranchUnit;
         var recurringTotal = planAmount + addonsAmount + extraBranchesAmount;
-        var setupTotal = billableAddons.Sum(a => a.OneTimeSetupFee);
+        var domainHostingSetup = Math.Max(0m, plan.DomainHostingSetupFee);
+        var addonSetupTotal = billableAddons.Sum(a => a.OneTimeSetupFee);
+        var setupTotal = domainHostingSetup + addonSetupTotal;
 
         var allFeatures = planIncluded
             .Concat(billableAddons.Select(a => a.FeatureKey))
@@ -166,6 +170,8 @@ public static class SubscriptionPricingCalculator
             DueTodayTotal: recurringTotal + setupTotal,
             Currency: plan.Currency,
             TotalBranches: plan.DefaultMaxBranches + safeExtraBranches,
-            IncludedFeatures: allFeatures);
+            IncludedFeatures: allFeatures,
+            DomainHostingSetupFee: domainHostingSetup,
+            AddonSetupTotal: addonSetupTotal);
     }
 }

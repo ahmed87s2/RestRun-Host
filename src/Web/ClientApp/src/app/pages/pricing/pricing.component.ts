@@ -126,6 +126,9 @@ const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {
                         Or {{ plan.currency }} {{ plan.annualPrice | number:'1.0-0' }}/yr on annual billing
                       </small>
                     }
+                    @if (plan.domainHostingSetupFee > 0) {
+                      <small class="setup-tag">+{{ plan.currency }} {{ plan.domainHostingSetupFee | number:'1.0-0' }} one-time domain &amp; hosting setup</small>
+                    }
                   </div>
 
                   <div class="quota-strip">
@@ -293,8 +296,11 @@ const PLAN_AUDIENCE: Record<string, { badge: string; audience: string }> = {
                 <span>Plan: <strong>{{ currency() }} {{ planPrice() | number:'1.2-2' }}</strong></span>
                 <span>Add-ons ({{ billableAddons().length }}): <strong>{{ currency() }} {{ addonsTotal() | number:'1.2-2' }}</strong></span>
                 <span>Branches: <strong>{{ currency() }} {{ branchesTotal() | number:'1.2-2' }}</strong></span>
-                @if (setupTotal() > 0) {
-                  <span>One-time Setup: <strong>{{ currency() }} {{ setupTotal() | number:'1.2-2' }}</strong></span>
+                @if (domainHostingSetupFee() > 0) {
+                  <span>Domain &amp; Hosting Setup: <strong>{{ currency() }} {{ domainHostingSetupFee() | number:'1.2-2' }}</strong></span>
+                }
+                @if (addonSetupTotal() > 0) {
+                  <span>Mobile App Setup: <strong>{{ currency() }} {{ addonSetupTotal() | number:'1.2-2' }}</strong></span>
                 }
               </div>
               <div class="due-box">
@@ -708,9 +714,13 @@ export class PricingComponent implements OnInit {
     const unit = this.selectedPlan()?.extraBranchMonthlyPrice ?? 199;
     return this.extraBranches() * (this.cycle() === 'Annual' ? unit * 10 : unit);
   });
-  readonly setupTotal = computed(() =>
+  readonly domainHostingSetupFee = computed(() =>
+    Math.max(0, this.selectedPlan()?.domainHostingSetupFee ?? 0)
+  );
+  readonly addonSetupTotal = computed(() =>
     this.billableAddons().reduce((sum, a) => sum + a.oneTimeSetupFee, 0)
   );
+  readonly setupTotal = computed(() => this.domainHostingSetupFee() + this.addonSetupTotal());
   readonly recurringTotal = computed(() => this.planPrice() + this.addonsTotal() + this.branchesTotal());
   readonly dueToday = computed(() => this.recurringTotal() + this.setupTotal());
 
